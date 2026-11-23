@@ -10,12 +10,15 @@ import { CommentDocument, CommentModel } from '../schemas/comment.schema'
 export class CommentMapper {
   static toDomain(document: CommentDocument): Comment {
     return Comment.reconstitute({
-      id: CommentId.fromString(document.id),
-      workspaceId: WorkspaceId.fromString(document.workspaceId),
-      target: CommentTarget.create(document.targetType, document.targetId),
-      authorId: UserId.fromString(document.authorId),
+      id: CommentId.fromString(String(document.id)),
+      workspaceId: WorkspaceId.fromString(String(document.workspaceId)),
+      target: CommentTarget.create(
+        document.targetType,
+        String(document.targetId)
+      ),
+      authorId: UserId.fromString(String(document.authorId)),
       parentId: document.parentId
-        ? CommentId.fromString(document.parentId)
+        ? CommentId.fromString(String(document.parentId))
         : null,
       content: document.content
         ? CommentContent.create(document.content)
@@ -24,14 +27,14 @@ export class CommentMapper {
       editedAt: document.editedAt ?? null,
       resolvedAt: document.resolvedAt ?? null,
       resolvedBy: document.resolvedBy
-        ? UserId.fromString(document.resolvedBy)
+        ? UserId.fromString(String(document.resolvedBy))
         : null,
       resolutionCommentId: document.resolutionCommentId
-        ? CommentId.fromString(document.resolutionCommentId)
+        ? CommentId.fromString(String(document.resolutionCommentId))
         : null,
       deletedAt: document.deletedAt ?? null,
       deletedBy: document.deletedBy
-        ? UserId.fromString(document.deletedBy)
+        ? UserId.fromString(String(document.deletedBy))
         : null,
       createdAt: document.createdAt,
       updatedAt: document.updatedAt,
