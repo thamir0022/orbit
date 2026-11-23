@@ -72,6 +72,11 @@ export const API_ROUTES = {
       `/teams/${encodeURIComponent(key)}/members/${encodeURIComponent(memberId)}`,
     STORIES: (key: string) => `/teams/${encodeURIComponent(key)}/stories`,
   },
+  COMMENTS: {
+    BASE: '/comments',
+    BY_ID: (id: string) => `/comments/${encodeURIComponent(id)}`,
+    REPLIES: (id: string) => `/comments/${encodeURIComponent(id)}/replies`,
+  },
 } as const
 
 // Export types for your routes
