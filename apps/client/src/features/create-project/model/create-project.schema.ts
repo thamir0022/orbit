@@ -1,3 +1,5 @@
+import type { JSONContent } from '@tiptap/core'
+import { descriptionText } from '@/entities/project/model/project-description'
 import { z } from 'zod'
 
 import {
@@ -30,7 +32,19 @@ export const CreateProjectSchema = z
       .min(3, 'Project name should have mininum 3 letters')
       .max(50, 'Project name is too long'),
 
-    description: z.string().trim().optional(),
+    descriptionContent: z
+      .custom<JSONContent>(
+        (value) =>
+          typeof value === 'object' &&
+          value !== null &&
+          'type' in value &&
+          value.type === 'doc'
+      )
+      .refine(
+        (value) => descriptionText(value).length <= 1000,
+        'Project description must be at most 1000 characters.'
+      )
+      .optional(),
 
     type: z.enum(ProjectType).optional(),
 

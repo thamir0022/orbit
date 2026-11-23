@@ -44,7 +44,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/shared/ui/popover'
 import { ScrollArea, ScrollBar } from '@/shared/ui/scroll-area'
 import { Separator } from '@/shared/ui/separator'
 import { Spinner } from '@/shared/ui/spinner'
-import { Textarea } from '@/shared/ui/textarea'
+import { ProjectDescriptionEditor } from '@/entities/project/ui/project-description-editor'
 
 import { useUpdateProjectMutation } from '../model/use-update-project.mutation'
 
@@ -290,10 +290,7 @@ export const UpdateProjectForm = ({ project }: UpdateProjectFormProps) => {
     try {
       await updateProject.mutateAsync(input)
       const currentValues = getValues()
-      const normalizedValue =
-        field === 'name' || field === 'description'
-          ? String(value).trim()
-          : value
+      const normalizedValue = field === 'name' ? String(value).trim() : value
       const nextValues = {
         ...currentValues,
         [field]: normalizedValue,
@@ -309,10 +306,7 @@ export const UpdateProjectForm = ({ project }: UpdateProjectFormProps) => {
       })
     }
   }
-  const handleTextBlur = async (
-    field: 'name' | 'description',
-    value: string
-  ) => {
+  const handleTextBlur = async (field: 'name', value: string) => {
     const isValid = await trigger(field)
     if (!isValid) {
       return
@@ -638,34 +632,16 @@ export const UpdateProjectForm = ({ project }: UpdateProjectFormProps) => {
                   />
                 </div>
               </div>
-              <Controller
-                name="description"
-                control={control}
-                render={({ field, fieldState }) => (
-                  <Field data-invalid={fieldState.invalid} className="gap-1">
-                    <FieldLabel className="sr-only">
-                      Project description
-                    </FieldLabel>
-                    <Textarea
-                      {...field}
-                      id="project-description"
-                      aria-label="Project description"
-                      aria-invalid={fieldState.invalid}
-                      placeholder={`Ideas or thoughts about ${project.name}`}
-                      onBlur={(event) => {
-                        field.onBlur()
-                        void handleTextBlur(
-                          'description',
-                          event.currentTarget.value
-                        )
-                      }}
-                      className="min-h-24 max-h-52"
-                    />
-                    {fieldState.invalid && (
-                      <FieldError errors={[fieldState.error]} />
-                    )}
-                  </Field>
-                )}
+              <ProjectDescriptionEditor
+                workspaceId={workspace?.id ?? ''}
+                value={project.descriptionContent}
+                onSave={async (descriptionContent) => {
+                  await updateProject.mutateAsync({
+                    workspaceId: workspace?.id ?? '',
+                    key: project.key,
+                    descriptionContent,
+                  })
+                }}
               />
             </CardContent>
 

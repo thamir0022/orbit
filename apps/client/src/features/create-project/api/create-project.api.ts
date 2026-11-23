@@ -1,3 +1,4 @@
+import type { JSONContent } from '@tiptap/core'
 import { httpClient } from '@/shared/api/config/http-client'
 
 import {
@@ -11,7 +12,7 @@ import { API_ROUTES } from '@/shared/api/routes/api.routes'
 export interface CreateProjectRequest {
   readonly name: string
   readonly leadId?: string
-  readonly description?: string
+  readonly descriptionContent?: JSONContent
   readonly startDate?: Date
   readonly targetEndDate?: Date
   readonly type?: ProjectType

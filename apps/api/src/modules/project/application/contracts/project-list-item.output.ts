@@ -1,3 +1,4 @@
+import type { RichTextDocument } from '@/shared/domain/rich-text/rich-text.types'
 import { UserSummaryOutput } from '@/shared/application/contracts'
 
 import { ProjectPriority } from '../../domain/enums/project-priority.enum'
@@ -17,7 +18,7 @@ export interface ProjectListItemOutput {
   name: string
   key: string
 
-  description?: string
+  readonly descriptionContent?: RichTextDocument
   avatarUrl?: string
 
   type: ProjectType

@@ -1,10 +1,14 @@
+import type { RichTextDocument } from '@/shared/domain/rich-text/rich-text.types'
 import { Type } from 'class-transformer'
+import { ApiPropertyOptional } from '@nestjs/swagger'
 
 import { ProjectPriority } from '../../../domain/enums/project-priority.enum'
 import { ProjectStage } from '../../../domain/enums/project-stage.enum'
 import { ProjectType } from '../../../domain/enums/project-type.enum'
 
 import {
+  IsObject,
+  ValidateIf,
   IsDate,
   IsEnum,
   IsOptional,
@@ -24,10 +28,13 @@ export class CreateProjectRequest {
   @MaxLength(100)
   readonly name!: string
 
-  @IsOptional()
-  @IsString()
-  @MaxLength(1000)
-  readonly description?: string
+  @ApiPropertyOptional({
+    type: Object,
+    description: 'Tiptap project description document',
+  })
+  @ValidateIf((_, value: unknown) => value !== undefined)
+  @IsObject()
+  readonly descriptionContent?: RichTextDocument
 
   @IsOptional()
   @IsUrl({

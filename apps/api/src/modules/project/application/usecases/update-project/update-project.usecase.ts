@@ -80,7 +80,7 @@ export class UpdateProjectUseCase implements IUpdateProjectUseCase {
     await this.transactionManager.executeTransaction(async (session) => {
       project.update({
         name: input.name,
-        description: input.description,
+        descriptionContent: input.descriptionContent,
         avatarUrl: input.avatarUrl,
 
         type: input.type,

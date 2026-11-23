@@ -19,6 +19,7 @@ import {
   ProjectType,
 } from '@/entities/project/model/project.types'
 
+import { ProjectDescriptionEditor } from '@/entities/project/ui/project-description-editor'
 import { ProjectLeadField } from '@/entities/project/ui/project-lead-field'
 import { useWorkspace } from '@/entities/workspace/model/workspace.store'
 
@@ -269,7 +270,6 @@ export const CreateProjectDialog = () => {
   const descriptionId = useId()
 
   const nameId = useId()
-  const projectDescriptionId = useId()
 
   const typeId = useId()
   const stageId = useId()
@@ -284,7 +284,7 @@ export const CreateProjectDialog = () => {
 
     defaultValues: {
       name: '',
-      description: '',
+      descriptionContent: undefined,
       type: undefined,
       stage: undefined,
       priority: undefined,
@@ -373,10 +373,9 @@ export const CreateProjectDialog = () => {
         aria-labelledby={titleId}
         aria-describedby={descriptionId}
         className={cn(
-          'w-full h-1/2',
+          'flex w-full max-h-[85dvh] flex-col',
           'max-w-3xl!',
           'gap-0',
-          'overflow-hidden',
           'shadow-2xl',
           'rounded-2xl',
           'p-0'
@@ -397,6 +396,7 @@ export const CreateProjectDialog = () => {
           onSubmit={handleSubmit(onSubmit)}
           noValidate
           aria-label="New project form"
+          className="min-h-0 overflow-y-auto"
         >
           <div className="p-2">
             <FieldGroup>
@@ -539,35 +539,17 @@ export const CreateProjectDialog = () => {
           <Separator className="mt-5" />
 
           <div className="p-2">
-            <Field data-invalid={!!errors.description} className="gap-1">
-              <FieldLabel htmlFor={projectDescriptionId} className="sr-only">
-                Project description
-              </FieldLabel>
-
-              <Controller
-                name="description"
-                control={control}
-                render={({ field, fieldState }) => (
-                  <>
-                    <Input
-                      {...field}
-                      id={projectDescriptionId}
-                      placeholder="Write a description, a project brief, or collect ideas..."
-                      aria-label="Project description"
-                      aria-invalid={fieldState.invalid}
-                      className={cn(
-                        'bg-transparent! focus-visible:ring-0',
-                        'border-none w-full'
-                      )}
-                    />
-
-                    {fieldState.invalid && (
-                      <FieldError errors={[fieldState.error]} />
-                    )}
-                  </>
-                )}
-              />
-            </Field>
+            <Controller
+              name="descriptionContent"
+              control={control}
+              render={({ field }) => (
+                <ProjectDescriptionEditor
+                  workspaceId={workspace?.id ?? ''}
+                  value={field.value}
+                  onChange={field.onChange}
+                />
+              )}
+            />
 
             {serverError && (
               <Alert variant="destructive" className="mt-5" role="alert">

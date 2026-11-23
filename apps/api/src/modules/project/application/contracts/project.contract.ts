@@ -1,3 +1,4 @@
+import type { RichTextDocument } from '@/shared/domain/rich-text/rich-text.types'
 import { ProjectPriority } from '../../domain/enums/project-priority.enum'
 import { ProjectStage } from '../../domain/enums/project-stage.enum'
 import { ProjectStatus } from '../../domain/enums/project-status.enum'
@@ -13,7 +14,7 @@ export interface ProjectContract {
   readonly name: string
   readonly key: string
 
-  readonly description?: string
+  readonly descriptionContent?: RichTextDocument
   readonly avatarUrl?: string
 
   readonly type: ProjectType

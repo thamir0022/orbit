@@ -1,3 +1,4 @@
+import type { RichTextDocument } from '@/shared/domain/rich-text/rich-text.types'
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose'
 import { HydratedDocument, Schema as MongooseSchema } from 'mongoose'
 
@@ -58,11 +59,8 @@ export class ProjectModel {
   })
   key!: string
 
-  @Prop({
-    trim: true,
-    maxlength: 1000,
-  })
-  description?: string
+  @Prop({ type: MongooseSchema.Types.Mixed })
+  readonly descriptionContent?: RichTextDocument
 
   @Prop({
     trim: true,
@@ -75,6 +73,7 @@ export class ProjectModel {
 
   @Prop({
     required: true,
+    type: String,
     enum: Object.values(ProjectType),
     default: ProjectType.PRODUCT,
     index: true,
@@ -83,6 +82,7 @@ export class ProjectModel {
 
   @Prop({
     required: true,
+    type: String,
     enum: Object.values(ProjectStage),
     default: ProjectStage.PROPOSAL,
     index: true,
@@ -91,6 +91,7 @@ export class ProjectModel {
 
   @Prop({
     required: true,
+    type: String,
     enum: Object.values(ProjectPriority),
     default: ProjectPriority.NO_PRIORITY,
     index: true,
@@ -114,6 +115,7 @@ export class ProjectModel {
 
   @Prop({
     required: true,
+    type: String,
     enum: Object.values(ProjectStatus),
     default: ProjectStatus.ACTIVE,
     index: true,

@@ -6,7 +6,7 @@ import {
   FindProjectByWorkspaceIdAndKeyProps,
   ProjectRepository,
 } from '../../../../application/ports/project-repository.port'
-import { ProjectDocument, ProjectModel } from '../schemas/project.schema'
+import { ProjectModel } from '../schemas/project.schema'
 
 import { ITransactionOptions } from '@/shared/application'
 
@@ -19,7 +19,7 @@ import { WorkspaceId } from '@/modules/workspace/domain'
 export class MongoProjectRepository implements ProjectRepository {
   constructor(
     @InjectModel(ProjectModel.name)
-    private readonly projectModel: Model<ProjectDocument>
+    private readonly projectModel: Model<ProjectModel>
   ) {}
 
   async findById(
