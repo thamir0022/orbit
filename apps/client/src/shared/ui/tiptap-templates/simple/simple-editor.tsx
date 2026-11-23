@@ -10,6 +10,12 @@ import {
 } from '@tiptap/react'
 
 // --- Tiptap Core Extensions ---
+import {
+  SlashCommands,
+  type SearchMembers,
+} from '../../tiptap/tiptap-ui/slash-dropdown-menu'
+import { MentionNode } from '@/shared/lib/tiptap/comment-mention'
+import { Youtube } from '@tiptap/extension-youtube'
 import { StarterKit } from '@tiptap/starter-kit'
 import { Image } from '@tiptap/extension-image'
 import { TaskItem, TaskList } from '@tiptap/extension-list'
@@ -209,6 +215,7 @@ const MobileToolbarContent = ({
 
 export interface SimpleEditorProps {
   readonly content: JSONContent
+  readonly searchMembers?: SearchMembers
   readonly editable?: boolean
   readonly onContentChange?: (content: JSONContent) => void
   readonly onBlur?: () => void
@@ -217,6 +224,7 @@ export interface SimpleEditorProps {
 export function SimpleEditor({
   content,
   editable = true,
+  searchMembers,
   onContentChange,
   onBlur,
 }: SimpleEditorProps) {
@@ -248,6 +256,8 @@ export function SimpleEditor({
         autocomplete: 'off',
         autocorrect: 'off',
         autocapitalize: 'off',
+        role: 'textbox',
+        'aria-multiline': 'true',
         'aria-label': 'Main content area, start typing to enter text.',
         class: 'simple-editor',
       },
@@ -258,6 +268,16 @@ export function SimpleEditor({
         link: {
           openOnClick: false,
           enableClickSelection: true,
+        },
+      }),
+      SlashCommands.configure({ searchMembers }),
+      MentionNode,
+      Youtube.configure({
+        nocookie: true,
+        addPasteHandler: false,
+        HTMLAttributes: {
+          class: 'aspect-video h-auto max-w-full',
+          title: 'YouTube video',
         },
       }),
       HorizontalRule,
