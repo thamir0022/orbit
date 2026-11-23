@@ -83,6 +83,8 @@ export const buildCreateProjectRequest = (
 
     ...(values.stage ? { stage: values.stage } : {}),
 
+    ...(values.leadId ? { leadId: values.leadId } : {}),
+
     ...(values.priority ? { priority: values.priority } : {}),
 
     ...(values.startDate ? { startDate: toApiDate(values.startDate) } : {}),

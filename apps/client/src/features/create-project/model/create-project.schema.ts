@@ -38,6 +38,8 @@ export const CreateProjectSchema = z
 
     priority: z.enum(ProjectPriority).optional(),
 
+    leadId: z.uuidv7().nullable().optional(),
+
     startDate: optionalDate,
 
     targetEndDate: optionalDate,

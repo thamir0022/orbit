@@ -10,6 +10,7 @@ import { API_ROUTES } from '@/shared/api/routes/api.routes'
 
 export interface CreateProjectRequest {
   readonly name: string
+  readonly leadId?: string
   readonly description?: string
   readonly startDate?: Date
   readonly targetEndDate?: Date

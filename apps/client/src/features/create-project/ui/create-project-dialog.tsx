@@ -10,7 +10,6 @@ import {
   Plus,
   Settings2,
   Target,
-  Users,
 } from 'lucide-react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 
@@ -20,6 +19,7 @@ import {
   ProjectType,
 } from '@/entities/project/model/project.types'
 
+import { ProjectLeadField } from '@/entities/project/ui/project-lead-field'
 import { useWorkspace } from '@/entities/workspace/model/workspace.store'
 
 import { Alert, AlertDescription, AlertTitle } from '@/shared/ui/alert'
@@ -259,23 +259,6 @@ const ProjectDateField = ({
   )
 }
 
-const ProjectLeadField = ({ id }: { readonly id: string }) => {
-  return (
-    <Button
-      id={id}
-      type="button"
-      variant="outline"
-      size="sm"
-      disabled
-      className="h-8 rounded-full px-2.5 font-normal opacity-100"
-      aria-label="Project lead: No lead assigned"
-    >
-      <Users className="size-3.5 shrink-0" aria-hidden="true" />
-      No lead
-    </Button>
-  )
-}
-
 export const CreateProjectDialog = () => {
   const workspace = useWorkspace()
   const createProjectMutation = useCreateProjectMutation()
@@ -305,6 +288,7 @@ export const CreateProjectDialog = () => {
       type: undefined,
       stage: undefined,
       priority: undefined,
+      leadId: null,
       startDate: undefined,
       targetEndDate: undefined,
     },
@@ -506,7 +490,17 @@ export const CreateProjectDialog = () => {
                 )}
               />
 
-              <ProjectLeadField id={leadId} />
+              <Controller
+                name="leadId"
+                control={control}
+                render={({ field }) => (
+                  <ProjectLeadField
+                    id={leadId}
+                    value={field.value}
+                    onChange={field.onChange}
+                  />
+                )}
+              />
 
               <Controller
                 name="startDate"
