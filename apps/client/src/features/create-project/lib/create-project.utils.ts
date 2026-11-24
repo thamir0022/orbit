@@ -72,16 +72,18 @@ const toApiDate = (value?: string): Date | undefined => {
 export const buildCreateProjectRequest = (
   values: CreateProjectFormValues
 ): CreateProjectRequest => {
-  const description = values.description?.trim()
-
   return {
     name: values.name.trim(),
 
-    ...(description ? { description } : {}),
+    ...(values.descriptionContent
+      ? { descriptionContent: values.descriptionContent }
+      : {}),
 
     ...(values.type ? { type: values.type } : {}),
 
     ...(values.stage ? { stage: values.stage } : {}),
+
+    ...(values.leadId ? { leadId: values.leadId } : {}),
 
     ...(values.priority ? { priority: values.priority } : {}),
 

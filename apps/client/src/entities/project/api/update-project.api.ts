@@ -18,8 +18,8 @@ export const updateProjectApi = async (
     changes.name = input.name
   }
 
-  if (input.description !== undefined) {
-    changes.description = input.description
+  if (input.descriptionContent !== undefined) {
+    changes.descriptionContent = input.descriptionContent
   }
 
   if (input.avatarUrl !== undefined) {

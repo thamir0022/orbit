@@ -6,7 +6,7 @@ import { ProjectProps } from '../../../../domain/interfaces/project.props'
 import { ProjectId } from '../../../../domain/value-objects/project-id.vo'
 import { ProjectKey } from '../../../../domain/value-objects/project-key.vo'
 
-import { ProjectDocument } from '../schemas/project.schema'
+import { ProjectDocument, ProjectModel } from '../schemas/project.schema'
 
 /**
  * Maps between the Project domain entity and persistence model.
@@ -15,7 +15,7 @@ export class ProjectMapper {
   /**
    * Maps a domain entity to its persistence representation.
    */
-  static toPersistence(project: Project): Partial<ProjectDocument> {
+  static toPersistence(project: Project): Partial<ProjectModel> {
     return {
       id: project.projectId.value,
 
@@ -25,7 +25,7 @@ export class ProjectMapper {
 
       key: project.key.value,
 
-      description: project.description,
+      descriptionContent: project.descriptionContent,
 
       avatarUrl: project.avatarUrl,
 
@@ -68,7 +68,7 @@ export class ProjectMapper {
 
       key: ProjectKey.create(document.key),
 
-      description: document.description,
+      descriptionContent: document.descriptionContent,
 
       avatarUrl: document.avatarUrl,
 

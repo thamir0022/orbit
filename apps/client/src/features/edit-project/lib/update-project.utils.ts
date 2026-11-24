@@ -78,10 +78,6 @@ export const buildFieldUpdateInput = (
       input.name = String(value).trim()
       break
 
-    case 'description':
-      input.description = String(value).trim()
-      break
-
     case 'type':
       input.type = value as ProjectType
       break
@@ -131,7 +127,6 @@ export const getUpdateProjectDefaultValues = (
   project: Project
 ): UpdateProjectFormValues => ({
   name: project.name,
-  description: project.description ?? '',
   avatarUrl: project.avatarUrl ?? '',
   type: project.type,
   stage: project.stage,

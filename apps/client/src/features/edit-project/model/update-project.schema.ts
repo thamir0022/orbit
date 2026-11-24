@@ -37,8 +37,6 @@ export const UpdateProjectSchema = z
   .object({
     name: z.string().trim().min(1, 'Project name is required.'),
 
-    description: z.string(),
-
     avatarUrl: z.url().or(z.literal('')),
 
     type: z.enum(projectTypeValues),

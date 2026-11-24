@@ -1,3 +1,4 @@
+import type { RichTextDocument } from '@/shared/domain/rich-text/rich-text.types'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 
 import { ProjectPriority } from '../../../domain/enums/project-priority.enum'
@@ -37,10 +38,10 @@ export class ProjectResponse implements ProjectListItemOutput {
   key!: string
 
   @ApiPropertyOptional({
-    description: 'Project description',
-    example: 'Project management platform for modern agile teams.',
+    type: Object,
+    description: 'Tiptap project description document',
   })
-  description?: string
+  readonly descriptionContent?: RichTextDocument
 
   @ApiPropertyOptional({
     description: 'Project avatar URL',

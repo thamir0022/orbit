@@ -1,0 +1,12 @@
+// Public exports for the comment domain.
+export * from './entities/comment.entity'
+export * from './entities/comment-reaction.entity'
+export * from './enums/comment-target-type.enum'
+export * from './exceptions/comment-domain.exception'
+export * from './interfaces/comment.interface'
+export * from './interfaces/comment-content.interface'
+export * from './interfaces/comment-reaction.interface'
+export * from './value-objects/comment-id.vo'
+export * from './value-objects/comment-reaction-id.vo'
+export * from './value-objects/comment-target.vo'
+export * from './value-objects/comment-content.vo'

@@ -23,6 +23,7 @@ import { NotificationModule } from './modules/notification/notification.module'
 import { RealtimeModule } from './modules/realtime/realtime.module'
 import { EventEmitterModule } from '@nestjs/event-emitter'
 import { FileModule } from './modules/file/file.module'
+import { CommentModule } from './modules/comment/comment.module'
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule()
 @Module({
@@ -55,6 +56,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule()
     NotificationModule,
     RealtimeModule,
     FileModule,
+    CommentModule,
 
     // NestJs Observability
     ObserveModule.forRootAsync({

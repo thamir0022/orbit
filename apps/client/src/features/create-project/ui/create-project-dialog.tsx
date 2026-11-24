@@ -10,7 +10,6 @@ import {
   Plus,
   Settings2,
   Target,
-  Users,
 } from 'lucide-react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 
@@ -21,6 +20,8 @@ import {
 } from '@/entities/project/model/project.types'
 import { useWorkspace } from '@/entities/workspace/model/workspace.store'
 
+import { ProjectDescriptionEditor } from '@/entities/project/ui/project-description-editor'
+import { ProjectLeadField } from '@/entities/project/ui/project-lead-field'
 import { FileUploadField } from '@/features/file-upload/ui/file-upload-field'
 import { useFileUploadQueue } from '@/features/file-upload/model/use-file-upload-queue'
 
@@ -253,24 +254,6 @@ function ProjectDateField({
   )
 }
 
-/** Placeholder until the project lead selector is enabled. */
-function ProjectLeadField({ id }: { readonly id: string }) {
-  return (
-    <Button
-      id={id}
-      type="button"
-      variant="outline"
-      size="sm"
-      disabled
-      aria-label="Project lead: No lead assigned"
-      className="h-8 rounded-full px-2.5 font-normal opacity-100"
-    >
-      <Users className="size-3.5 shrink-0" aria-hidden="true" />
-      No lead
-    </Button>
-  )
-}
-
 /** Creates a project and attaches selected files after creation. */
 export function CreateProjectDialog() {
   const workspace = useWorkspace()
@@ -293,7 +276,6 @@ export function CreateProjectDialog() {
   const titleId = useId()
   const descriptionId = useId()
   const nameId = useId()
-  const projectDescriptionId = useId()
   const typeId = useId()
   const stageId = useId()
   const priorityId = useId()
@@ -312,7 +294,8 @@ export function CreateProjectDialog() {
     resolver: zodResolver(CreateProjectSchema),
     defaultValues: {
       name: '',
-      description: '',
+      descriptionContent: undefined,
+      leadId: null,
       type: undefined,
       stage: undefined,
       priority: undefined,
@@ -545,7 +528,17 @@ export function CreateProjectDialog() {
                   )}
                 />
 
-                <ProjectLeadField id={leadId} />
+                <Controller
+                  name="leadId"
+                  control={control}
+                  render={({ field }) => (
+                    <ProjectLeadField
+                      id={leadId}
+                      value={field.value}
+                      onChange={field.onChange}
+                    />
+                  )}
+                />
 
                 <Controller
                   name="startDate"
@@ -588,35 +581,17 @@ export function CreateProjectDialog() {
             <Separator className="mt-4" />
 
             <div className="p-3">
-              <Field data-invalid={!!errors.description} className="gap-1">
-                <FieldLabel htmlFor={projectDescriptionId} className="sr-only">
-                  Project description
-                </FieldLabel>
-
-                <Controller
-                  name="description"
-                  control={control}
-                  render={({ field, fieldState }) => (
-                    <>
-                      <Input
-                        {...field}
-                        id={projectDescriptionId}
-                        placeholder="Write a description, a project brief, or collect ideas..."
-                        aria-label="Project description"
-                        aria-invalid={fieldState.invalid}
-                        className={cn(
-                          'w-full border-none bg-transparent!',
-                          'focus-visible:ring-0'
-                        )}
-                      />
-
-                      {fieldState.invalid && (
-                        <FieldError errors={[fieldState.error]} />
-                      )}
-                    </>
-                  )}
-                />
-              </Field>
+              <Controller
+                name="descriptionContent"
+                control={control}
+                render={({ field }) => (
+                  <ProjectDescriptionEditor
+                    workspaceId={workspace?.id ?? ''}
+                    value={field.value}
+                    onChange={field.onChange}
+                  />
+                )}
+              />
             </div>
           </fieldset>
 

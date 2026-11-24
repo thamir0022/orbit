@@ -1,5 +1,7 @@
 'use client'
 
+import { useWorkspace } from '@/entities/workspace/model/workspace.store'
+import { useMemberSearch } from '@/entities/workspace-member/model/use-member-search'
 import { useDocumentAutosave } from '@/features/document/edit-document'
 
 import type { DocumentContent } from '@/entities/document'
@@ -23,6 +25,8 @@ export function DocumentEditor({
   editable = true,
   onCreated,
 }: DocumentEditorProps) {
+  const workspace = useWorkspace()
+  const searchMembers = useMemberSearch(workspace?.id ?? '')
   const { status, scheduleSave, saveNow, retry } = useDocumentAutosave({
     documentId,
     content,
@@ -38,6 +42,7 @@ export function DocumentEditor({
       <SimpleEditor
         content={content}
         editable={editable}
+        searchMembers={searchMembers}
         onContentChange={scheduleSave}
         onBlur={saveNow}
       />

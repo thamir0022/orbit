@@ -1,3 +1,4 @@
+import { ProjectDescription } from '../../../../domain/value-objects/project-description.vo'
 import { InjectModel } from '@nestjs/mongoose'
 import { Model, PipelineStage } from 'mongoose'
 import { UUID } from 'mongodb'
@@ -15,7 +16,7 @@ import {
   ProjectSortProps,
   ProjectListQueryResult,
 } from '../../../../application/ports/project-query-repository.port'
-import { ProjectDocument, ProjectModel } from '../schemas/project.schema'
+import { ProjectModel } from '../schemas/project.schema'
 
 interface ProjectListAggregationResult {
   items: ProjectListItemOutput[]
@@ -33,7 +34,7 @@ interface ProjectListAggregationResult {
 export class MongoProjectQueryRepository implements ProjectQueryRepository {
   constructor(
     @InjectModel(ProjectModel.name)
-    private readonly projectModel: Model<ProjectDocument>
+    private readonly projectModel: Model<ProjectModel>
   ) {}
 
   async findMany(
@@ -76,7 +77,7 @@ export class MongoProjectQueryRepository implements ProjectQueryRepository {
 
                 name: 1,
                 key: 1,
-                description: 1,
+                descriptionContent: 1,
                 avatarUrl: 1,
 
                 type: 1,
@@ -167,7 +168,7 @@ export class MongoProjectQueryRepository implements ProjectQueryRepository {
 
           name: 1,
           key: 1,
-          description: 1,
+          descriptionContent: 1,
           avatarUrl: 1,
 
           type: 1,
@@ -316,12 +317,15 @@ export class MongoProjectQueryRepository implements ProjectQueryRepository {
             $options: 'i',
           },
         },
-        {
-          description: {
-            $regex: escapedSearch,
-            $options: 'i',
-          },
-        },
+        // Text and mentions can occur inside nested lists and blockquotes.
+        ...Array.from({ length: ProjectDescription.MAX_DEPTH }, (_, index) => {
+          const path = 'descriptionContent.' + 'content.'.repeat(index + 1)
+          const matchText = { $regex: escapedSearch, $options: 'i' }
+          return [
+            { [path + 'text']: matchText },
+            { [path + 'attrs.label']: matchText },
+          ]
+        }).flat(),
       ]
     }
 

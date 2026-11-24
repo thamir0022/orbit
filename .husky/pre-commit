@@ -1,1 +1,7 @@
+# A fully staged merge has no unstaged tracked edits to back up. Keep its
+# index and merge parents intact if a formatter or linter fails.
+if git rev-parse --quiet --verify MERGE_HEAD >/dev/null && git diff --quiet --; then
+  exec pnpm lint-staged --no-stash
+fi
+
 pnpm lint-staged

@@ -1,6 +1,9 @@
+import type { RichTextDocument } from '@/shared/domain/rich-text/rich-text.types'
 import { ApiPropertyOptional } from '@nestjs/swagger'
 import { Type } from 'class-transformer'
 import {
+  IsObject,
+  ValidateIf,
   IsDate,
   IsEnum,
   IsOptional,
@@ -30,14 +33,12 @@ export class UpdateProjectRequest {
   readonly name?: string
 
   @ApiPropertyOptional({
-    description: 'Project description',
+    type: Object,
+    description: 'Tiptap project description document',
   })
-  @IsOptional()
-  @IsString({ message: 'Description must be a valid string' })
-  @MaxLength(1000, {
-    message: 'Description must be at most 1000 char long',
-  })
-  readonly description?: string
+  @ValidateIf((_, value: unknown) => value !== undefined)
+  @IsObject()
+  readonly descriptionContent?: RichTextDocument
 
   @ApiPropertyOptional({
     description: 'Project avatar URL',

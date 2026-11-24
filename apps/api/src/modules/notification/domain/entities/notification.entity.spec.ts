@@ -48,12 +48,11 @@ describe('Notification', () => {
       type: NotificationType.SYSTEM_WELCOME,
       title: 'Welcome to Orbit',
       message: 'Get started with Orbit.',
-      metadata: { videoUrl: 'https://videos.example.com/tutorial' },
     })
     expect(notification.expiresAt).toBeNull()
   })
 
-  it('rejects non-HTTPS media URLs', () => {
+  it('rejects non-HTTPS external action URLs', () => {
     expect(() =>
       Notification.create({
         eventId: UuidUtil.generate(),
@@ -61,7 +60,9 @@ describe('Notification', () => {
         type: NotificationType.SYSTEM_WELCOME,
         title: 'Welcome to Orbit',
         message: 'Get started with Orbit.',
-        metadata: { videoUrl: 'javascript:alert(1)' },
+        metadata: {
+          actions: [{ label: 'Watch tutorial', href: 'javascript:alert(1)' }],
+        },
       })
     ).toThrow(NotificationValidationException)
   })

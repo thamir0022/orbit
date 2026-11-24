@@ -1,3 +1,4 @@
+import type { JSONContent } from '@tiptap/core'
 export enum ProjectType {
   PRODUCT = 'product',
   CLIENT = 'client',
@@ -46,7 +47,7 @@ export interface Project {
   readonly name: string
   readonly key: string
 
-  readonly description?: string
+  readonly descriptionContent?: JSONContent
   readonly avatarUrl?: string | null
   readonly type: ProjectType
   readonly stage: ProjectStage
@@ -81,7 +82,7 @@ export interface UpdateProjectInput {
   key: string
 
   name?: string
-  description?: string
+  descriptionContent?: JSONContent
   avatarUrl?: string
 
   type?: ProjectType

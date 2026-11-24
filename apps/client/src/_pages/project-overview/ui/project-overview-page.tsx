@@ -45,5 +45,5 @@ export const ProjectOverviewPage = ({ projectKey }: { projectKey: string }) => {
     )
   }
 
-  return <UpdateProjectForm project={project} />
+  return <UpdateProjectForm key={project.id} project={project} />
 }

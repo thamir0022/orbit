@@ -87,6 +87,11 @@ export const API_ROUTES = {
     UPLOADS: '/files/uploads',
     ATTACHMENTS: '/files/attachments',
   },
+  COMMENTS: {
+    BASE: '/comments',
+    BY_ID: (id: string) => `/comments/${encodeURIComponent(id)}`,
+    REPLIES: (id: string) => `/comments/${encodeURIComponent(id)}/replies`,
+  },
 } as const
 
 // Export types for your routes

@@ -75,7 +75,7 @@ export class ProjectController {
   ): Promise<CreateProjectResponse> {
     const {
       name,
-      description,
+      descriptionContent,
       avatarUrl,
       leadId,
       priority,
@@ -87,7 +87,7 @@ export class ProjectController {
     return this.createProjectUseCase.execute({
       workspaceId: auth.workspaceId!,
       name,
-      description,
+      descriptionContent,
       avatarUrl,
       priority,
       startDate,
@@ -179,7 +179,7 @@ export class ProjectController {
   ): Promise<UpdateProjectResponse> {
     const {
       name,
-      description,
+      descriptionContent,
       avatarUrl,
       type,
       stage,
@@ -195,7 +195,7 @@ export class ProjectController {
       key: projectkey,
 
       name,
-      description,
+      descriptionContent,
       avatarUrl,
 
       type,

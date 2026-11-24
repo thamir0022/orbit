@@ -1,3 +1,4 @@
+import { ProjectDescription } from '../value-objects/project-description.vo'
 import { AggregateRoot } from '@/shared/domain'
 import { UserId } from '@/modules/user/domain'
 import { WorkspaceId } from '@/modules/workspace/domain'
@@ -22,7 +23,7 @@ export class Project extends AggregateRoot<ProjectId> {
   private _key: ProjectKey
 
   // Project metadata
-  private _description?: string
+  private _descriptionContent?: ProjectDescription
   private _avatarUrl?: string
 
   // Project classification
@@ -56,7 +57,11 @@ export class Project extends AggregateRoot<ProjectId> {
     this._name = props.name
     this._key = props.key
 
-    this._description = props.description
+    if (props.descriptionContent !== undefined) {
+      this._descriptionContent = ProjectDescription.create(
+        props.descriptionContent
+      )
+    }
     this._avatarUrl = props.avatarUrl
 
     this._type = props.type
@@ -98,8 +103,8 @@ export class Project extends AggregateRoot<ProjectId> {
     return this._key
   }
 
-  get description(): string | undefined {
-    return this._description
+  get descriptionContent() {
+    return this._descriptionContent?.value
   }
 
   get avatarUrl(): string | undefined {
@@ -176,8 +181,10 @@ export class Project extends AggregateRoot<ProjectId> {
       this._name = props.name
     }
 
-    if (props.description !== undefined) {
-      this._description = props.description
+    if (props.descriptionContent !== undefined) {
+      this._descriptionContent = ProjectDescription.create(
+        props.descriptionContent
+      )
     }
 
     if (props.avatarUrl !== undefined) {
@@ -268,7 +275,7 @@ export class Project extends AggregateRoot<ProjectId> {
       name: props.name,
       key: props.key,
 
-      description: props.description,
+      descriptionContent: props.descriptionContent,
       avatarUrl: props.avatarUrl,
 
       type: props.type ?? ProjectType.PRODUCT,
