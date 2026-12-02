@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger'
+import { ApiProperty, PickType } from '@nestjs/swagger'
 import { SprintAssignmentState } from '../../../../domain/enums/sprint-assignment-state.enum'
 
 /** Documents sprint assignment history and immutable summary responses. */
@@ -93,9 +93,35 @@ export class SprintAssignmentResponse {
   closedSnapshot!: SprintItemSnapshotResponse | null
 }
 
+export class SprintProgressDayResponse {
+  @ApiProperty({ type: String, format: 'date' })
+  date!: string
+  @ApiProperty({ type: Number, nullable: true })
+  scope!: number | null
+  @ApiProperty({ type: Number, nullable: true })
+  started!: number | null
+  @ApiProperty({ type: Number, nullable: true })
+  completed!: number | null
+  @ApiProperty({ type: Number, nullable: true })
+  target!: number | null
+}
+
+export class SprintProgressResponse {
+  @ApiProperty({ enum: ['recorded', 'outcome'] })
+  source!: 'recorded' | 'outcome'
+  @ApiProperty({ enum: ['points', 'items'] })
+  unit!: 'points' | 'items'
+  @ApiProperty({ type: () => [SprintProgressDayResponse] })
+  days!: SprintProgressDayResponse[]
+}
+
 export class SprintSummaryResponse {
+  @ApiProperty({ type: () => SprintProgressResponse, nullable: true })
+  progress!: SprintProgressResponse | null
   @ApiProperty({ type: String, format: 'uuid' })
   sprintId!: string
+  @ApiProperty({ minimum: 1 })
+  number!: number
   @ApiProperty({ type: String })
   status!: string
   @ApiProperty({ type: String, format: 'date-time', nullable: true })
@@ -129,6 +155,24 @@ export class SprintWorkItemsResponse {
   total!: number
   @ApiProperty({ type: Boolean })
   hasNextPage!: boolean
+}
+
+class SprintStoryResponse extends PickType(SprintItemSnapshotResponse, [
+  'id',
+  'key',
+  'title',
+  'status',
+  'deleted',
+] as const) {}
+
+export class SprintStoriesResponse extends PickType(SprintWorkItemsResponse, [
+  'total',
+  'page',
+  'limit',
+  'hasNextPage',
+] as const) {
+  @ApiProperty({ type: () => [SprintStoryResponse] })
+  stories!: SprintStoryResponse[]
 }
 
 export class SprintScopeResponse {

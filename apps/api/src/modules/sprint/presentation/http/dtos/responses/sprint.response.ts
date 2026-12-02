@@ -1,3 +1,4 @@
+import type { DocumentContent } from '@/modules/document/domain/interfaces/document.interface'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 
 import { SprintStatus } from '../../../../domain/enums/sprint-status.enum'
@@ -19,6 +20,9 @@ export class SprintResponse implements SprintListItemOutput {
   })
   id!: string
 
+  @ApiProperty({ minimum: 1, description: 'Immutable number within the team.' })
+  number!: number
+
   @ApiProperty({
     description: 'Sprint name',
     example: 'Authentication & Onboarding',
@@ -26,15 +30,14 @@ export class SprintResponse implements SprintListItemOutput {
   name!: string
 
   @ApiPropertyOptional({
-    type: String,
+    type: Object,
     nullable: true,
-    description: 'Short objective the sprint aims to achieve',
-    example: 'Complete the new authentication and onboarding flow.',
+    description: 'Sprint goal as a Tiptap document',
   })
-  goal?: string | null
+  goal?: DocumentContent | null
 
-  @ApiPropertyOptional({ nullable: true, type: String })
-  description?: string | null
+  @ApiPropertyOptional({ nullable: true, type: Object })
+  description?: DocumentContent | null
 
   @ApiProperty({ format: 'uuid' })
   teamId!: string
@@ -66,6 +69,14 @@ export class SprintResponse implements SprintListItemOutput {
     example: 34,
   })
   committedPoints!: number | null
+
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    description:
+      'Scope as a percentage of the team’s previous three completed sprints’ mean throughput.',
+  })
+  capacityPercent!: number | null
 
   @ApiProperty({
     description: 'Story points completed in the sprint',

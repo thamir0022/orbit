@@ -18,6 +18,7 @@ import {
   Body,
   HttpCode,
   ParseUUIDPipe,
+  ParseIntPipe,
   UseGuards,
   Controller,
   Get,
@@ -115,6 +116,7 @@ export class SprintController {
     } = query
 
     return this.getSprintsUseCase.execute({
+      actorId: auth.userId,
       workspaceId: auth.workspaceId!,
       teamId,
       status,
@@ -131,6 +133,21 @@ export class SprintController {
     })
   }
 
+  @Get('by-number/:number')
+  @ApiOkResponse({ type: GetSprintResponse })
+  async getSprintByNumber(
+    @CurrentAuth() auth: AuthContext,
+    @Query() query: SprintTeamRequest,
+    @Param('number', ParseIntPipe) number: number
+  ): Promise<GetSprintResponse> {
+    return this.getSprintUseCase.execute({
+      workspaceId: auth.workspaceId!,
+      actorId: auth.userId,
+      teamId: query.teamId,
+      number,
+    })
+  }
+
   @Get(':sprintId')
   @ApiOkResponse({ type: GetSprintResponse })
   async getSprint(
@@ -140,6 +157,7 @@ export class SprintController {
   ): Promise<GetSprintResponse> {
     return this.getSprintUseCase.execute({
       workspaceId: auth.workspaceId!,
+      actorId: auth.userId,
       sprintId,
       teamId: query.teamId,
     })

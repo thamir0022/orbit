@@ -11,6 +11,7 @@ import { SprintStatus } from '../../../domain/enums/sprint-status.enum'
  * Domain value objects are created inside the use case.
  */
 export interface GetSprintsInput {
+  readonly actorId: string
   readonly workspaceId: string
 
   readonly teamId?: string

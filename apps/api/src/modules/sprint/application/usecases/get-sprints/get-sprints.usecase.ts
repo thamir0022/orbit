@@ -2,6 +2,7 @@ import { SprintValidationException } from '../../../domain/exceptions/sprint-val
 import { Inject, Injectable } from '@nestjs/common'
 
 import { WorkspaceId } from '@/modules/workspace/domain'
+import { UserId } from '@/modules/user/domain'
 
 import {
   SPRINT_QUERY_REPOSITORY,
@@ -9,6 +10,10 @@ import {
 } from '../../ports/sprint-query-repository.port'
 
 import { TeamId } from '@/modules/team/domain'
+import {
+  TEAM_ACCESS_SERVICE,
+  ITeamAccessService,
+} from '@/modules/team/application/services/team-access.service.interface'
 
 import { GetSprintsInput } from './get-sprints.input'
 import { GetSprintsOutput } from './get-sprints.output'
@@ -25,7 +30,8 @@ import { IGetSprintsUseCase } from './get-sprints.interface'
 export class GetSprintsUseCase implements IGetSprintsUseCase {
   constructor(
     @Inject(SPRINT_QUERY_REPOSITORY)
-    private readonly sprintQueryRepository: SprintQueryRepository
+    private readonly sprintQueryRepository: SprintQueryRepository,
+    @Inject(TEAM_ACCESS_SERVICE) private readonly access: ITeamAccessService
   ) {}
 
   async execute(input: GetSprintsInput): Promise<GetSprintsOutput> {
@@ -46,6 +52,12 @@ export class GetSprintsUseCase implements IGetSprintsUseCase {
         )
     }
     const result = await this.sprintQueryRepository.findMany({
+      recoveryTeamIds: await this.access.recoveryTeamIds(
+        workspaceId,
+        input.actorId,
+        teamId
+      ),
+      actorId: UserId.create(input.actorId),
       workspaceId,
 
       filters: {

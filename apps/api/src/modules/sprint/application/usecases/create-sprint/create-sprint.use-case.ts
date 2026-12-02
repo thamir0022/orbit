@@ -20,7 +20,6 @@ import {
   SPRINT_QUERY_REPOSITORY,
   SprintQueryRepository,
 } from '../../ports/sprint-query-repository.port'
-import { ITransactionManager, TRANSACTION_MANAGER } from '@/shared/application'
 import { CreateSprintInput } from './create-sprint.input'
 import { CreateSprintOutput } from './create-sprint.output'
 import { WorkspaceId, WorkspaceStatus } from '@/modules/workspace/domain'
@@ -58,8 +57,6 @@ export class CreateSprintUseCase implements ICreateSprintUseCase {
     @Inject(SPRINT_QUERY_REPOSITORY)
     private readonly sprintQueryRepository: SprintQueryRepository,
 
-    @Inject(TRANSACTION_MANAGER)
-    private readonly transactionManager: ITransactionManager,
     @Inject(TEAM_ACCESS_SERVICE) private readonly access: ITeamAccessService
   ) {}
 
@@ -111,9 +108,12 @@ export class CreateSprintUseCase implements ICreateSprintUseCase {
      *
      * All sprint business invariants are enforced by Sprint.create().
      */
-    const sprint = await this.transactionManager.executeTransaction(
-      async (session) => {
-        const newSprint = Sprint.create({
+    const sprint = await this.sprintRepository.createNumbered(
+      workspaceId,
+      team.id,
+      (number) =>
+        Sprint.create({
+          number,
           workspaceId: workspaceId.value,
           teamId: team.id.value,
           name: input.name,
@@ -123,13 +123,6 @@ export class CreateSprintUseCase implements ICreateSprintUseCase {
           endDate: input.endDate,
           createdBy: actorId.value,
         })
-
-        await this.sprintRepository.save(newSprint, {
-          session,
-        })
-
-        return newSprint
-      }
     )
 
     /**
@@ -138,12 +131,11 @@ export class CreateSprintUseCase implements ICreateSprintUseCase {
      * The query-side projection provides the enriched client-facing
      * representation without reusing the aggregate for read concerns.
      */
-    const result =
-      await this.sprintQueryRepository.findByWorkspaceIdAndTeamIdAndId({
-        workspaceId,
-        teamId: sprint.teamId,
-        sprintId: sprint.id,
-      })
+    const result = await this.sprintQueryRepository.findOne({
+      workspaceId,
+      teamId: sprint.teamId,
+      sprintId: sprint.id,
+    })
 
     if (!result) {
       throw new SprintNotFoundException()

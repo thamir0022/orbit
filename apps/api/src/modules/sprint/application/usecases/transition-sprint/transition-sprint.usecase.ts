@@ -37,6 +37,7 @@ import {
   TransitionSprintInput,
 } from './transition-sprint.interface'
 import { SprintAssignmentState } from '@/modules/sprint/domain/enums/sprint-assignment-state.enum'
+import { recordedProgress } from '../../services/sprint-analytics'
 
 @Injectable()
 export class TransitionSprintUseCase implements ITransitionSprintUseCase {
@@ -129,7 +130,10 @@ export class TransitionSprintUseCase implements ITransitionSprintUseCase {
               'The rollover target must be a later planned sprint in the same team.'
             )
         }
-        sprint.recordOutcome(outcome)
+        sprint.recordOutcome({
+          ...outcome,
+          progress: recordedProgress(sprint, snapshot.episodes, at, true),
+        })
         if (input.action === 'complete')
           sprint.complete(at, UserId.create(input.actorId))
         else sprint.cancel(UserId.create(input.actorId), at, input.reason)
@@ -186,10 +190,7 @@ export class TransitionSprintUseCase implements ITransitionSprintUseCase {
       await this.sprints.update(sprint, options)
       if (input.action === 'start')
         await this.assignments.saveMany(changedAssignments, options)
-      const result = await this.queries.findByWorkspaceIdAndTeamIdAndId(
-        scope,
-        options
-      )
+      const result = await this.queries.findOne(scope, options)
       if (!result) throw new SprintNotFoundException()
       return { sprint: result }
     })

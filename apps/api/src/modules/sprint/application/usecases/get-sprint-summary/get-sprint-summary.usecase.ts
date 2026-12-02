@@ -12,6 +12,10 @@ import {
 } from '../../services/sprint-snapshot.service'
 import { IGetSprintSummaryUseCase } from './get-sprint-summary.interface'
 import { SprintSummaryOutput } from './get-sprint-summary.output'
+import {
+  closedProgress,
+  recordedProgress,
+} from '../../services/sprint-analytics'
 
 /** Returns frozen sprint measurements alongside current progress when applicable. */
 
@@ -31,25 +35,30 @@ export class GetSprintSummaryUseCase implements IGetSprintSummaryUseCase {
     return this.transactions.executeTransaction(async (session) => {
       const sprint = await this.context.resolve(
         input,
-        'member',
+        'read',
         { session },
         true
       )
       const open = sprint.isPlanned || sprint.isActive
-      const live = open
-        ? this.snapshots.outcome(
-            await this.snapshots.load(input, { session }),
-            false,
-            sprint.startedAt
-          )
+      const snapshot = open
+        ? await this.snapshots.load(input, { session })
         : null
+      const live = snapshot
+        ? this.snapshots.outcome(snapshot, false, sprint.startedAt)
+        : null
+      const closedAt = sprint.completedAt ?? sprint.cancelledAt
+      const outcome = sprint.outcome
       return {
+        progress: snapshot
+          ? recordedProgress(sprint, snapshot.episodes, new Date())
+          : closedProgress(outcome, closedAt),
         sprintId: sprint.id.value,
+        number: sprint.number,
         status: sprint.status,
         committedAt: sprint.startedAt,
-        closedAt: sprint.completedAt ?? sprint.cancelledAt,
+        closedAt,
         commitment: sprint.commitment,
-        outcome: sprint.outcome,
+        outcome,
         live,
         cancelledBy: sprint.cancelledBy?.value ?? null,
         startedBy: sprint.startedBy?.value ?? null,

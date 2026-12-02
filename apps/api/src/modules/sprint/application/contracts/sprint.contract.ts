@@ -1,3 +1,4 @@
+import type { DocumentContent } from '@/modules/document/domain/interfaces/document.interface'
 import { SprintStatus } from '../../domain/enums/sprint-status.enum'
 
 /**
@@ -8,13 +9,14 @@ import { SprintStatus } from '../../domain/enums/sprint-status.enum'
  */
 export interface SprintDto {
   id: string
+  number: number
 
   workspaceId: string
   teamId: string
 
   name: string
-  goal?: string
-  description?: string
+  goal?: DocumentContent
+  description?: DocumentContent
 
   startDate: Date
   endDate: Date

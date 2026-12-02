@@ -2,6 +2,7 @@ import { ITransactionOptions } from '@/shared/application'
 
 import { WorkspaceId } from '@/modules/workspace/domain'
 import { TeamId } from '@/modules/team/domain'
+import { UserId } from '@/modules/user/domain'
 
 import { SprintStatus } from '../../domain/enums/sprint-status.enum'
 import { SprintId } from '../../domain/value-objects/sprint-id.vo'
@@ -53,6 +54,8 @@ export interface SprintQueryFilterProps {
  * extended independently from the Sprint domain aggregate.
  */
 export interface FindSprintsQueryProps {
+  recoveryTeamIds?: readonly TeamId[]
+  actorId: UserId
   workspaceId: WorkspaceId
 
   filters?: SprintQueryFilterProps
@@ -63,11 +66,10 @@ export interface FindSprintsQueryProps {
 /**
  * Query parameters for retrieving a specific sprint.
  */
-export interface FindSprintByWorkspaceIdAndTeamIdAndIdQueryProps {
+export type FindSprintQueryProps = {
   workspaceId: WorkspaceId
   teamId: TeamId
-  sprintId: SprintId
-}
+} & ({ sprintId: SprintId } | { number: number })
 
 /**
  * Paginated sprint query result.
@@ -93,8 +95,8 @@ export interface SprintQueryRepository {
     options?: ITransactionOptions
   ): Promise<SprintListQueryResult>
 
-  findByWorkspaceIdAndTeamIdAndId(
-    props: FindSprintByWorkspaceIdAndTeamIdAndIdQueryProps,
+  findOne(
+    props: FindSprintQueryProps,
     options?: ITransactionOptions
   ): Promise<SprintListItemOutput | null>
 }

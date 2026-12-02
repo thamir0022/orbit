@@ -1,8 +1,8 @@
 /**
  * Input for retrieving a single sprint.
  */
-export interface GetSprintInput {
+export type GetSprintInput = {
   readonly workspaceId: string
   readonly teamId: string
-  readonly sprintId: string
-}
+  readonly actorId: string
+} & ({ readonly sprintId: string } | { readonly number: number })

@@ -1,3 +1,4 @@
+import type { DocumentContent } from '@/modules/document/domain/interfaces/document.interface'
 /** Defines the actor and fields required to edit sprint planning. */
 export interface UpdateSprintInput {
   readonly actorId: string
@@ -6,8 +7,8 @@ export interface UpdateSprintInput {
   readonly sprintId: string
 
   readonly name?: string
-  readonly goal?: string | null
-  readonly description?: string | null
+  readonly goal?: DocumentContent | null
+  readonly description?: DocumentContent | null
 
   readonly startDate?: Date | string
   readonly endDate?: Date | string

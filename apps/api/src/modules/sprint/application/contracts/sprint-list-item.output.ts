@@ -1,3 +1,4 @@
+import type { DocumentContent } from '@/modules/document/domain/interfaces/document.interface'
 import { UserSummaryOutput } from '@/shared/application/contracts'
 
 import { SprintStatus } from '../../domain/enums/sprint-status.enum'
@@ -10,11 +11,12 @@ import { SprintStatus } from '../../domain/enums/sprint-status.enum'
  */
 export interface SprintListItemOutput {
   id: string
+  number: number
 
   name: string
   // Text fields mirror nullable persistence values.
-  goal?: string | null
-  description?: string | null
+  goal?: DocumentContent | null
+  description?: DocumentContent | null
   teamId: string
 
   status: SprintStatus
@@ -23,6 +25,7 @@ export interface SprintListItemOutput {
   endDate: Date
 
   committedPoints: number | null
+  capacityPercent: number | null
   completedPoints: number | null
 
   createdBy: UserSummaryOutput
