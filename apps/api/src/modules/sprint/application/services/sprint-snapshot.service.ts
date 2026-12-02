@@ -12,10 +12,12 @@ import {
   measureSprintItems,
 } from '../../domain/interfaces/sprint-snapshot.interface'
 import { SprintAssignmentState } from '../../domain/enums/sprint-assignment-state.enum'
+import { ProgressEpisode } from './sprint-analytics'
 
 export interface SprintScopeSnapshot {
   assignments: SprintWorkItem[]
   current: Map<string, SprintItemSnapshot>
+  episodes: ProgressEpisode[]
 }
 
 export interface ISprintSnapshotService {
@@ -48,23 +50,35 @@ export class SprintSnapshotService implements ISprintSnapshotService {
     options?: ITransactionOptions
   ): Promise<SprintScopeSnapshot> {
     const assignments = await this.repository.findBySprint(scope, options)
-    const active = assignments
-      .map((item) => item.toSnapshot())
-      .filter((item) => item.current)
+    const history = assignments.map((item) => item.toSnapshot())
     const records = await this.repository.readItems(
       scope.workspaceId,
       scope.teamId,
-      active.map((item) => item.workItemId),
+      [...new Set(history.map((item) => item.workItemId))],
       options
     )
-    const current = new Map(records.map((item) => [item.id, item]))
-    for (const item of active)
-      if (!current.has(item.workItemId))
-        current.set(item.workItemId, {
-          ...item.assignedSnapshot,
-          deleted: true,
-        })
-    return { assignments, current }
+    const byId = new Map(records.map((item) => [item.id, item]))
+    const current = new Map<string, SprintItemSnapshot>()
+    const episodes = history.map((row) => {
+      const record = byId.get(row.workItemId)
+      const item = row.closedSnapshot ??
+        record ?? { ...row.assignedSnapshot, deleted: true }
+      if (row.current) current.set(row.workItemId, item)
+      // Legacy snapshots predate timestamp capture. Use the available work-item
+      // dates only when the snapshot does not contain the field.
+      return {
+        addedAt: row.addedAt,
+        removedAt: row.removedAt,
+        points: item.points,
+        startedAt:
+          item.startedAt === undefined ? record?.startedAt : item.startedAt,
+        completedAt:
+          item.completedAt === undefined
+            ? record?.completedAt
+            : item.completedAt,
+      }
+    })
+    return { assignments, current, episodes }
   }
 
   // Completed and cancelled items never roll into the next sprint.

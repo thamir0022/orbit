@@ -8,9 +8,29 @@ export interface SprintScope {
   sprintId: string
 }
 
+export type SprintStory = Pick<
+  SprintItemSnapshot,
+  'id' | 'key' | 'title' | 'status' | 'deleted'
+>
+
+export interface SprintStoriesPage {
+  stories: SprintStory[]
+  total: number
+  page: number
+  limit: number
+  hasNextPage: boolean
+}
+
 /** Defines persistence and scoped work-item reads for sprint assignments. */
 
 export interface SprintWorkItemRepository {
+  findStories(
+    scope: SprintScope,
+    closedAt: Date | null,
+    page: number,
+    limit: number,
+    options?: ITransactionOptions
+  ): Promise<SprintStoriesPage>
   findPage(
     scope: SprintScope,
     page: number,
