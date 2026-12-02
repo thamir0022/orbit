@@ -1,3 +1,7 @@
+import {
+  sprintContentText,
+  sprintParagraphs,
+} from '../../../../domain/value-objects/sprint-content'
 import { sprintUuid } from './sprint-uuid'
 import { TeamId } from '@/modules/team/domain'
 import { UserId } from '@/modules/user/domain'
@@ -5,7 +9,7 @@ import { WorkspaceId } from '@/modules/workspace/domain'
 
 import { Sprint } from '../../../../domain/entities/sprint.entity'
 import { SprintId } from '../../../../domain/value-objects/sprint-id.vo'
-import { SprintDocument } from '../schemas/sprint.schema'
+import { SprintModel } from '../schemas/sprint.schema'
 
 /**
  * Maps between the Sprint domain aggregate and its
@@ -18,16 +22,23 @@ export class SprintMapper {
   /**
    * Reconstitutes a Sprint aggregate from a persistence document.
    */
-  static toDomain(document: SprintDocument): Sprint {
+  static toDomain(document: SprintModel): Sprint {
     return Sprint.reconstitute({
       id: SprintId.fromString(sprintUuid(document.id)),
+      number: document.number,
 
       workspaceId: WorkspaceId.fromString(sprintUuid(document.workspaceId)),
       teamId: TeamId.fromString(sprintUuid(document.teamId)),
 
       name: document.name,
-      goal: document.goal,
-      description: document.description,
+      goal:
+        typeof document.goal === 'string'
+          ? sprintParagraphs(document.goal)
+          : document.goal,
+      description:
+        typeof document.description === 'string'
+          ? sprintParagraphs(document.description)
+          : document.description,
 
       startDate: document.startDate,
       endDate: document.endDate,
@@ -61,16 +72,19 @@ export class SprintMapper {
    * createdAt and updatedAt are intentionally omitted because
    * the repository owns persistence timestamps.
    */
-  static toPersistence(sprint: Sprint): Partial<SprintDocument> {
+  static toPersistence(sprint: Sprint): Partial<SprintModel> {
     return {
       id: sprint.id.value,
+      number: sprint.number,
 
       workspaceId: sprint.workspaceId.value,
       teamId: sprint.teamId.value,
 
       name: sprint.name,
       goal: sprint.goal,
+      goalText: sprintContentText(sprint.goal),
       description: sprint.description,
+      descriptionText: sprintContentText(sprint.description),
 
       startDate: sprint.startDate,
       endDate: sprint.endDate,

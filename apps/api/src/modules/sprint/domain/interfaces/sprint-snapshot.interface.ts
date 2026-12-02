@@ -8,6 +8,8 @@ export interface SprintItemSnapshot {
   type: string
   status: string
   points: number | null
+  startedAt?: Date | null
+  completedAt?: Date | null
   deleted: boolean
 }
 
@@ -19,12 +21,27 @@ export interface SprintMetrics {
 }
 
 export interface SprintOutcome {
+  progress?: SprintProgress
   scope: SprintMetrics
   completed: SprintMetrics
   rolledOver: SprintMetrics
   cancelled: SprintMetrics
   added: SprintMetrics
   removed: SprintMetrics
+}
+
+export interface SprintProgress {
+  unit: 'items' | 'points'
+  source: 'recorded' | 'outcome'
+  days: SprintProgressDay[]
+}
+
+export interface SprintProgressDay {
+  date: string
+  scope: number | null
+  started: number | null
+  completed: number | null
+  target: number | null
 }
 
 // Each work item contributes its own estimate once, including epics.

@@ -1,3 +1,4 @@
+import type { DocumentContent } from '@/modules/document/domain/interfaces/document.interface'
 import {
   SprintMetrics,
   SprintOutcome,
@@ -38,6 +39,9 @@ export class SprintModel {
   })
   teamId!: string
 
+  @Prop({ type: Number, required: true, immutable: true, min: 1 })
+  number!: number
+
   @Prop({
     required: true,
     trim: true,
@@ -46,21 +50,17 @@ export class SprintModel {
   })
   name!: string
 
-  @Prop({
-    type: String,
-    trim: true,
-    default: null,
-    maxlength: 500,
-  })
-  goal!: string | null
+  @Prop({ type: MongooseSchema.Types.Mixed, default: null })
+  goal!: DocumentContent | string | null
 
-  @Prop({
-    type: String,
-    trim: true,
-    default: null,
-    maxlength: 5000,
-  })
-  description!: string | null
+  @Prop({ type: String, default: '' })
+  goalText!: string
+
+  @Prop({ type: MongooseSchema.Types.Mixed, default: null })
+  description!: DocumentContent | string | null
+
+  @Prop({ type: String, default: '' })
+  descriptionText!: string
 
   @Prop({
     required: true,
@@ -158,6 +158,18 @@ export class SprintModel {
 }
 
 export const SprintSchema = SchemaFactory.createForClass(SprintModel)
+
+// Legacy rows may coexist while the startup migration assigns their numbers.
+SprintSchema.index(
+  { workspaceId: 1, teamId: 1, number: 1 },
+  { unique: true, partialFilterExpression: { number: { $type: 'number' } } }
+)
+
+// Keep the allocation-time legacy lookup independent of numbered team history.
+SprintSchema.index(
+  { workspaceId: 1, teamId: 1, createdAt: 1, id: 1 },
+  { partialFilterExpression: { number: null } }
+)
 
 // Team Sprint listing: newest first.
 SprintSchema.index(
