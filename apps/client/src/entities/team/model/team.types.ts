@@ -1,6 +1,7 @@
 import { UserSummary } from '@/shared/types/user-summary'
 
 export interface Team {
+  readonly id: string
   readonly key: string
   readonly workspaceId: string
   readonly name: string
