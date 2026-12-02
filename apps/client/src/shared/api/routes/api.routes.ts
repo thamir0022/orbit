@@ -1,4 +1,11 @@
 export const API_ROUTES = {
+  SPRINTS: {
+    BASE: '/sprints',
+    BY_ID: (id: string) => `/sprints/${encodeURIComponent(id)}`,
+    BY_NUMBER: (number: number) => `/sprints/by-number/${number}`,
+    STORIES: (id: string) => `/sprints/${encodeURIComponent(id)}/stories`,
+    SUMMARY: (id: string) => `/sprints/${encodeURIComponent(id)}/summary`,
+  },
   WORK_ITEMS: {
     BY_KEY: (key: string) => `/work-items/${encodeURIComponent(key)}`,
   },
