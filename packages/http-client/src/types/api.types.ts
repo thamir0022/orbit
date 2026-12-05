@@ -16,6 +16,7 @@ export interface ApiFailure extends BaseResponse {
   error: {
     code: string;
     message: string;
+    details?: Readonly<Record<string, string | number>>;
   };
 }
 

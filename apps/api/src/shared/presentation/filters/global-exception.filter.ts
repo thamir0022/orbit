@@ -13,6 +13,7 @@ import { DomainException } from '@/shared/domain/exceptions/domain.exception'
 import { ApiResponseDto } from '../dtos/responses/api-response.dto'
 
 type NormalizedException = {
+  details?: DomainException['details']
   statusCode: number
   message: string
   code: string
@@ -56,6 +57,7 @@ export class GlobalExceptionFilter implements ExceptionFilter {
       message: normalized.message,
       data: null,
       error: {
+        ...(normalized.details && { details: normalized.details }),
         code: normalized.code,
         message: normalized.message,
       },
@@ -72,6 +74,7 @@ export class GlobalExceptionFilter implements ExceptionFilter {
       const statusCode = exception.httpStatusCode ?? HttpStatus.BAD_REQUEST
 
       return {
+        details: exception.details,
         statusCode,
         message: exception.message,
         code: exception.code ?? this.defaultCode(statusCode),

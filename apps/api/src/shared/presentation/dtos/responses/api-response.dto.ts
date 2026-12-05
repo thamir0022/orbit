@@ -24,6 +24,7 @@ export class ApiResponseDto<T> {
 
   @ApiProperty({ required: false, nullable: true })
   error!: {
+    details?: Readonly<Record<string, string | number>>
     code: string
     message: string
   } | null

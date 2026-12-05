@@ -10,6 +10,8 @@ export enum ApiErrorType {
 }
 
 interface ApiErrorOptions {
+  code?: string;
+  details?: ApiFailure["error"]["details"];
   type: ApiErrorType;
   message: string;
   statusCode?: number;
@@ -19,6 +21,8 @@ interface ApiErrorOptions {
 }
 
 export class ApiError extends Error {
+  readonly code?: string;
+  readonly details?: ApiFailure["error"]["details"];
   readonly type: ApiErrorType;
 
   readonly statusCode?: number;
@@ -36,6 +40,8 @@ export class ApiError extends Error {
     path,
     timestamp,
     cause,
+    code,
+    details,
   }: ApiErrorOptions) {
     super(message);
 
@@ -46,12 +52,16 @@ export class ApiError extends Error {
     this.path = path;
     this.timestamp = timestamp;
     this.cause = cause;
+    this.code = code;
+    this.details = details;
 
     Object.setPrototypeOf(this, ApiError.prototype);
   }
 
   static fromResponse(response: ApiFailure): ApiError {
     return new ApiError({
+      code: response.error?.code,
+      details: response.error?.details,
       type:
         response.statusCode >= 500 ? ApiErrorType.SERVER : ApiErrorType.CLIENT,
 

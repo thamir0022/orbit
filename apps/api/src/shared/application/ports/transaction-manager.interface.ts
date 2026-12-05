@@ -10,7 +10,8 @@ export interface ITransactionManager {
    * @param operation The operations to perform inside the transaction
    */
   executeTransaction<T>(
-    operation: (session: ClientSession) => Promise<T>
+    operation: (session: ClientSession) => Promise<T>,
+    options?: { retryTransient: boolean }
   ): Promise<T>
 }
 

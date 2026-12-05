@@ -10,8 +10,11 @@ export class TransactionManager implements ITransactionManager {
   constructor(@InjectConnection() private readonly connection: Connection) {}
 
   async executeTransaction<T>(
-    operation: (session: ClientSession) => Promise<T>
+    operation: (session: ClientSession) => Promise<T>,
+    options?: { retryTransient: boolean }
   ): Promise<T> {
+    // Only replay callbacks whose externally visible side effects run after commit.
+    if (options?.retryTransient) return this.connection.transaction(operation)
     const session = await this.connection.startSession()
     session.startTransaction()
 
