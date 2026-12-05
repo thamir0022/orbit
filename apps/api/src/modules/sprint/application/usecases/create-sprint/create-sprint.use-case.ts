@@ -1,4 +1,8 @@
 import {
+  SUBSCRIPTION_ENTITLEMENTS,
+  type ISubscriptionEntitlementService,
+} from '@/modules/subscription/application/subscription-entitlement.port'
+import {
   TEAM_ACCESS_SERVICE,
   ITeamAccessService,
 } from '@/modules/team/application/services/team-access.service.interface'
@@ -46,6 +50,8 @@ import { TeamKey } from '@/modules/team/domain/value-objects/team-key.vo'
 @Injectable()
 export class CreateSprintUseCase implements ICreateSprintUseCase {
   constructor(
+    @Inject(SUBSCRIPTION_ENTITLEMENTS)
+    private readonly entitlements: ISubscriptionEntitlementService,
     @Inject(WORKSPACE_REPOSITORY)
     private readonly workspaceRepository: IWorkspaceRepository,
 
@@ -113,6 +119,10 @@ export class CreateSprintUseCase implements ICreateSprintUseCase {
      */
     const sprint = await this.transactionManager.executeTransaction(
       async (session) => {
+        await this.entitlements.requireFeature(workspaceId.value, 'sprints', {
+          session,
+        })
+
         const newSprint = Sprint.create({
           workspaceId: workspaceId.value,
           teamId: team.id.value,

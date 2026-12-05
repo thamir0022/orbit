@@ -1,3 +1,7 @@
+import {
+  SUBSCRIPTION_ENTITLEMENTS,
+  type ISubscriptionEntitlementService,
+} from '@/modules/subscription/application/subscription-entitlement.port'
 import { HttpStatus, Inject, Injectable } from '@nestjs/common'
 
 import { UserId } from '@/modules/user/domain'
@@ -29,6 +33,8 @@ import type { ICreateCommentUseCase } from './create-comment.interface'
 @Injectable()
 export class CreateCommentUseCase implements ICreateCommentUseCase {
   constructor(
+    @Inject(SUBSCRIPTION_ENTITLEMENTS)
+    private readonly entitlements: ISubscriptionEntitlementService,
     @Inject(COMMENT_REPOSITORY)
     private readonly commentRepository: ICommentRepository,
 
@@ -42,6 +48,8 @@ export class CreateCommentUseCase implements ICreateCommentUseCase {
     const target = CommentTarget.create(input.targetType, input.targetId)
 
     await this.accessService.assertCanComment(workspaceId, actorId, target)
+
+    await this.entitlements.requireFeature(workspaceId.value, 'comments')
 
     let comment: Comment
 

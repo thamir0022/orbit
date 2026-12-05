@@ -1,3 +1,4 @@
+import { SubscriptionCoreModule } from '@/modules/subscription/subscription-core.module'
 import { SPRINT_TRANSACTION_MANAGER } from './application/ports/sprint-transaction-manager.port'
 import { SprintTransactionManager } from './infrastructure/providers/sprint-transaction-manager'
 import { SPRINT_WORK_ITEM_REPOSITORY } from './application/ports/sprint-work-item-repository.port'
@@ -63,6 +64,7 @@ import {
 
 @Module({
   imports: [
+    SubscriptionCoreModule,
     MongooseModule.forFeature([
       {
         name: SPRINT_WORK_ITEM_MODEL,

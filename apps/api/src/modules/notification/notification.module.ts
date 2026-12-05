@@ -1,3 +1,4 @@
+import { SubscriptionCoreModule } from '@/modules/subscription/subscription-core.module'
 import { Module } from '@nestjs/common'
 import { MongooseModule } from '@nestjs/mongoose'
 
@@ -45,6 +46,7 @@ import {
  */
 @Module({
   imports: [
+    SubscriptionCoreModule,
     MongooseModule.forFeature([
       {
         name: NotificationModel.name,

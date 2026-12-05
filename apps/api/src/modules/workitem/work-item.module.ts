@@ -1,3 +1,4 @@
+import { SubscriptionCoreModule } from '@/modules/subscription/subscription-core.module'
 import { Module } from '@nestjs/common'
 import { MongooseModule } from '@nestjs/mongoose'
 import {
@@ -58,6 +59,7 @@ import { WORK_ITEM_REPOSITORY } from './application/ports/work-item-repository.p
 
 @Module({
   imports: [
+    SubscriptionCoreModule,
     MongooseModule.forFeature([
       {
         name: WorkItemModel.name,

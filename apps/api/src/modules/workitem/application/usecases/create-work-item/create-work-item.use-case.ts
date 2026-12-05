@@ -1,3 +1,7 @@
+import {
+  SUBSCRIPTION_ENTITLEMENTS,
+  type ISubscriptionEntitlementService,
+} from '@/modules/subscription/application/subscription-entitlement.port'
 import { Inject, Injectable } from '@nestjs/common'
 
 import { TeamId } from '@/modules/team/domain'
@@ -37,6 +41,8 @@ import { TeamNotFoundException } from '@/modules/team/domain/exceptions'
 @Injectable()
 export class CreateWorkItemUseCase implements ICreateWorkItemUseCase {
   constructor(
+    @Inject(SUBSCRIPTION_ENTITLEMENTS)
+    private readonly entitlements: ISubscriptionEntitlementService,
     @Inject(TEAM_REPOSITORY)
     private readonly teamRepository: TeamRepository,
 
@@ -74,6 +80,10 @@ export class CreateWorkItemUseCase implements ICreateWorkItemUseCase {
 
     const workItem = await this.transactionManager.executeTransaction(
       async (session) => {
+        await this.entitlements.requireFeature(workspaceId.value, 'workItems', {
+          session,
+        })
+
         const sequence = await this.workItemNumberAllocator.allocateNextNumber(
           workspaceId,
           teamId,

@@ -1,3 +1,4 @@
+import { SubscriptionCoreModule } from '@/modules/subscription/subscription-core.module'
 import { Module } from '@nestjs/common'
 import { MongooseModule } from '@nestjs/mongoose'
 
@@ -75,6 +76,7 @@ import { CommentController } from './presentation/http/controllers/comment.contr
  */
 @Module({
   imports: [
+    SubscriptionCoreModule,
     WorkspaceModule,
 
     MongooseModule.forFeature([

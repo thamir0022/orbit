@@ -1,3 +1,7 @@
+import {
+  SUBSCRIPTION_ENTITLEMENTS,
+  type ISubscriptionEntitlementService,
+} from '@/modules/subscription/application/subscription-entitlement.port'
 import { Inject, Injectable } from '@nestjs/common'
 
 import { ITransactionManager, TRANSACTION_MANAGER } from '@/shared/application'
@@ -42,6 +46,8 @@ import { ICreateDocumentUseCase } from './create-document.interface'
 @Injectable()
 export class CreateDocumentUseCase implements ICreateDocumentUseCase {
   constructor(
+    @Inject(SUBSCRIPTION_ENTITLEMENTS)
+    private readonly entitlements: ISubscriptionEntitlementService,
     @Inject(WORKSPACE_REPOSITORY)
     private readonly workspaceRepository: IWorkspaceRepository,
 
@@ -81,6 +87,10 @@ export class CreateDocumentUseCase implements ICreateDocumentUseCase {
      */
     const document = await this.transactionManager.executeTransaction(
       async (session) => {
+        await this.entitlements.requireFeature(workspaceId.value, 'documents', {
+          session,
+        })
+
         const newDocument = Document.create({
           workspaceId: workspaceId.value,
           ownerId: actorId.value,

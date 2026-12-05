@@ -1,3 +1,7 @@
+import {
+  SUBSCRIPTION_ENTITLEMENTS,
+  type ISubscriptionEntitlementService,
+} from '@/modules/subscription/application/subscription-entitlement.port'
 import { Inject, Injectable, Logger } from '@nestjs/common'
 
 import {
@@ -27,6 +31,8 @@ export class CreateNotificationUseCase {
   private readonly logger = new Logger(CreateNotificationUseCase.name)
 
   constructor(
+    @Inject(SUBSCRIPTION_ENTITLEMENTS)
+    private readonly entitlements: ISubscriptionEntitlementService,
     @Inject(NOTIFICATION_REPOSITORY)
     private readonly notificationRepository: NotificationRepository,
 
@@ -42,6 +48,13 @@ export class CreateNotificationUseCase {
   async execute(input: CreateNotificationProps): Promise<boolean> {
     // 1. Construct and validate the notification aggregate.
     const notification = Notification.create(input)
+
+    if (notification.workspaceId) {
+      await this.entitlements.requireFeature(
+        notification.workspaceId.value,
+        'notifications'
+      )
+    }
 
     // 2. Persist with database-enforced idempotency.
     try {
