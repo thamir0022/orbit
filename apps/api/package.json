@@ -11,6 +11,7 @@
     "start": "nest start",
     "start:debug": "nest start --debug --watch",
     "cli:role-sync": "node dist/src/cli/commands/sync-roles.js",
+    "cli:subscription-sync": "node dist/src/cli/commands/sync-subscriptions.js",
     "cli:permission-sync": "node dist/src/cli/commands/sync-permissions.js",
     "cli:admin-create": "node dist/src/cli/commands/create-platform-admin.js",
     "start:prod": "node dist/main",

@@ -10,6 +10,7 @@
     "admin:dev": "pnpm --filter admin dev",
     "permission:sync": "docker compose exec api pnpm cli:permission-sync",
     "role:sync": "docker compose exec api pnpm cli:role-sync",
+    "subscription:sync": "docker compose exec api pnpm cli:subscription-sync",
     "admin:create": "docker compose exec api pnpm cli:admin-create",
     "prepare": "husky",
     "format": "prettier --write .",
