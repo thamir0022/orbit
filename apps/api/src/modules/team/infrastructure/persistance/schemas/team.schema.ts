@@ -60,6 +60,7 @@ export class TeamModel {
 
   @Prop({
     required: true,
+    type: String,
     enum: TeamStatus,
   })
   status!: TeamStatus

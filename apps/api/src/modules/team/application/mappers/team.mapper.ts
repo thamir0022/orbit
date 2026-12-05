@@ -9,18 +9,20 @@ import { TeamKey } from '../../domain/value-objects/team-key.vo'
 export class TeamMapper {
   static toDomainDto(document: TeamDocument): Team {
     return Team.reconstitute({
-      id: TeamId.fromString(document.id),
-      workspaceId: WorkspaceId.fromString(document.workspaceId),
+      id: TeamId.fromString(String(document.id)),
+      workspaceId: WorkspaceId.fromString(String(document.workspaceId)),
       name: document.name,
       key: TeamKey.create(document.key),
       description: document.description,
       avatarUrl: document.avatarUrl,
-      leadId: document.leadId ? UserId.fromString(document.leadId) : null,
+      leadId: document.leadId
+        ? UserId.fromString(String(document.leadId))
+        : null,
       status: document.status,
-      createdBy: UserId.fromString(document.createdBy),
+      createdBy: UserId.fromString(String(document.createdBy)),
       deletedAt: document.deletedAt ?? null,
       deletedBy: document.deletedBy
-        ? UserId.fromString(document.deletedBy)
+        ? UserId.fromString(String(document.deletedBy))
         : null,
       createdAt: document.createdAt,
       updatedAt: document.updatedAt,
