@@ -6,6 +6,7 @@ import {
   RolePermissionModel,
 } from '../schemas/role-permission.schema'
 import { Model } from 'mongoose'
+import { UUID } from 'mongodb'
 import { RolePermission } from '../../domain/entities/role-permission.entity'
 import { RoleId } from '../../domain/value-objects/role-id.vo'
 import { PermissionId } from '../../domain/value-objects/permission-id.vo'
@@ -96,7 +97,10 @@ export class MongoRolePermissionRepository implements RolePermissionRepository {
     return documents.map((doc) => doc.permissionId)
   }
 
-  async findPermissionKeysByRoleId(roleId: string): Promise<string[]> {
+  async findPermissionKeysByRoleId(
+    roleId: string,
+    options?: ITransactionOptions
+  ): Promise<string[]> {
     try {
       const result = await this.rolePermissionModel
         .aggregate<{
@@ -104,7 +108,7 @@ export class MongoRolePermissionRepository implements RolePermissionRepository {
         }>([
           {
             $match: {
-              roleId,
+              roleId: new UUID(roleId),
             },
           },
           {
@@ -146,6 +150,7 @@ export class MongoRolePermissionRepository implements RolePermissionRepository {
             },
           },
         ])
+        .option({ session: options?.session })
         .exec()
 
       this.logger.debug('RESULT FROM MONGODB AGGREGATE : ', result[0]?.keys)

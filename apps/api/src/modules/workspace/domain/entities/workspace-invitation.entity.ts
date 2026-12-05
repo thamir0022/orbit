@@ -96,7 +96,10 @@ export class WorkspaceInvitation extends BaseEntity<WorkspaceInvitationId> {
   }
 
   isExpired(): boolean {
-    return new Date() > this.expiresAt
+    return (
+      this.status === WorkspaceInvitationStatus.EXPIRED ||
+      Date.now() >= this.expiresAt.getTime()
+    )
   }
 
   isAccepted(): boolean {

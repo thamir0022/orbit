@@ -15,21 +15,7 @@ import {
   Password,
   User,
 } from '@/modules/user/domain'
-import {
-  type IWorkspaceInvitationRepository,
-  WORKSPACE_INVITATION_REPOSITORY,
-} from '@/modules/workspace/application/repository/workspace-invitation.repository.interface'
-import {
-  UserAlreadyWorkspaceMemberException,
-  WorkspaceInvitationNotFoundException,
-  WorkspaceNotActiveException,
-  WorkspaceNotFoundException,
-} from '@/modules/workspace/domain/exceptions/workspace.exception'
-import {
-  WorkspaceMember,
-  WorkspaceMemberStatus,
-  WorkspaceStatus,
-} from '@/modules/workspace/domain'
+import { RedeemWorkspaceInvitationService } from '@/modules/workspace/application/services/redeem-workspace-invitation.service'
 import {
   type ITransactionManager,
   TRANSACTION_MANAGER,
@@ -38,12 +24,6 @@ import {
   USER_REPOSITORY,
   type IUserRepository,
 } from '@/modules/user/application'
-import {
-  WORKSPACE_MEMBER_REPOSITORY,
-  WORKSPACE_REPOSITORY,
-  type IWorkspaceMemberRepository,
-  type IWorkspaceRepository,
-} from '@/modules/workspace/application'
 import {
   type IWorkspaceInvitationService,
   WORKSPACE_INVITATION_SERVICE,
@@ -66,12 +46,7 @@ export class CompleteRegistrationUseCase implements ICompleteRegistrationUseCase
     private readonly authService: IAuthService,
     @Inject(USER_REPOSITORY)
     private readonly userRepository: IUserRepository,
-    @Inject(WORKSPACE_REPOSITORY)
-    private readonly workspaceRepository: IWorkspaceRepository,
-    @Inject(WORKSPACE_INVITATION_REPOSITORY)
-    private readonly workspaceInvitationRepository: IWorkspaceInvitationRepository,
-    @Inject(WORKSPACE_MEMBER_REPOSITORY)
-    private readonly workspaceMemberRepository: IWorkspaceMemberRepository,
+    private readonly redemption: RedeemWorkspaceInvitationService,
     @Inject(WORKSPACE_INVITATION_SERVICE)
     private readonly invitationService: IWorkspaceInvitationService,
     @Inject(TRANSACTION_MANAGER)
@@ -105,33 +80,6 @@ export class CompleteRegistrationUseCase implements ICompleteRegistrationUseCase
 
     const tokenHash = this.invitationService.hashToken(invitationToken)
 
-    const invitation =
-      await this.workspaceInvitationRepository.findByTokenHash(tokenHash)
-
-    if (!invitation) throw new WorkspaceInvitationNotFoundException()
-
-    const workspace = await this.workspaceRepository.findById(
-      invitation.workspaceId
-    )
-
-    if (!workspace) throw new WorkspaceNotFoundException()
-
-    if (workspace.status !== WorkspaceStatus.ACTIVE)
-      throw new WorkspaceNotActiveException(workspace.status)
-
-    const existingUser = await this.userRepository.findByEmail(
-      emailResult.value
-    )
-
-    if (existingUser) throw new AccountAlreadyExistsException(emailResult.value)
-
-    const existingMember = await this.workspaceMemberRepository.exists({
-      workspaceId: invitation.workspaceId,
-      email: emailResult.value,
-    })
-
-    if (existingMember) throw new UserAlreadyWorkspaceMemberException()
-
     const passwordHash = await this.authService.hashPassword(
       passwordResult.value
     )
@@ -147,23 +95,26 @@ export class CompleteRegistrationUseCase implements ICompleteRegistrationUseCase
 
     newUser.recordLogin()
 
-    const newWorkspaceMember = WorkspaceMember.create({
-      userId: newUser.id,
-      workspaceId: invitation.workspaceId,
-      roleId: invitation.roleId,
-      invitedAt: invitation.createdAt,
-      invitedBy: invitation.invitedBy.value,
-      joinedAt: new Date(),
-      status: WorkspaceMemberStatus.ACTIVE,
-    })
-
-    invitation.accept(emailResult.value)
-
-    await this.transactionManager.executeTransaction(async (session) => {
-      await this.userRepository.save(newUser, { session })
-      await this.workspaceMemberRepository.save(newWorkspaceMember, { session })
-      await this.workspaceInvitationRepository.save(invitation, { session })
-    })
+    const { workspace, invitation } =
+      await this.transactionManager.executeTransaction(
+        async (session) => {
+          const options = { session }
+          const existingUser = await this.userRepository.findByEmail(
+            emailResult.value,
+            options
+          )
+          if (existingUser)
+            throw new AccountAlreadyExistsException(emailResult.value)
+          const result = await this.redemption.redeem(
+            tokenHash,
+            newUser,
+            options
+          )
+          await this.userRepository.save(newUser, options)
+          return result
+        },
+        { retryTransient: true }
+      )
 
     this.logger.log(
       `Workspace member registered. workspaceId=${workspace.id.value}, userId=${newUser.id.value}, invitationId=${invitation.id.value}`

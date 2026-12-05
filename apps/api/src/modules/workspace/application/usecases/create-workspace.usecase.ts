@@ -6,7 +6,6 @@ import {
 } from '../repository/workspace.repository.interface'
 import { ICreateWorkspaceUseCase } from './create-workspace.interface'
 import { WorkspaceAlreadyExistsException } from '../../domain/exceptions/workspace.exception'
-import { Workspace, WorkspaceMember } from '../../domain'
 import { UserId } from '@/modules/user/domain'
 import {
   ROLE_REPOSITORY,
@@ -19,9 +18,9 @@ import {
   TRANSACTION_MANAGER,
 } from '@/shared/application'
 import {
-  type IWorkspaceMemberRepository,
-  WORKSPACE_MEMBER_REPOSITORY,
-} from '../repository/workspace-member.repository.interface'
+  type IProvisionWorkspace,
+  PROVISION_WORKSPACE,
+} from '../services/provision-workspace.service'
 import { WorkspaceMapper } from '../mappers/workspace.mapper'
 
 export class CreateWorkspaceUseCase implements ICreateWorkspaceUseCase {
@@ -30,8 +29,8 @@ export class CreateWorkspaceUseCase implements ICreateWorkspaceUseCase {
   constructor(
     @Inject(WORKSPACE_REPOSITORY)
     private readonly workspaceRepository: IWorkspaceRepository,
-    @Inject(WORKSPACE_MEMBER_REPOSITORY)
-    private readonly workspaceMemberRepository: IWorkspaceMemberRepository,
+    @Inject(PROVISION_WORKSPACE)
+    private readonly provisionWorkspace: IProvisionWorkspace,
     @Inject(ROLE_REPOSITORY)
     private readonly roleRepository: IRoleRepository,
     @Inject(TRANSACTION_MANAGER)
@@ -50,16 +49,7 @@ export class CreateWorkspaceUseCase implements ICreateWorkspaceUseCase {
 
     if (existingWorkspace) throw new WorkspaceAlreadyExistsException(slug)
 
-    const workspace = Workspace.create({
-      name,
-      slug,
-      companySize,
-      companyType,
-      defaultPlanId: '019c74bd-9862-7369-b600-0eed36827f90', // TODO: Resolve via Default Plan Service
-      ownerId: userIdResult,
-    })
-
-    const workspaceAdmin = RoleName.create(SystemRole.PLATFORM_ADMIN)
+    const workspaceAdmin = RoleName.create(SystemRole.WORKSPACE_ADMIN)
 
     const workspaceAdminRole = await this.roleRepository.findSystemRoleByName(
       workspaceAdmin.value
@@ -72,16 +62,14 @@ export class CreateWorkspaceUseCase implements ICreateWorkspaceUseCase {
       )
     }
 
-    const workspacemember = WorkspaceMember.create({
-      userId: userIdResult,
-      workspaceId: workspace.id,
-      roleId: workspaceAdminRole?.id,
-    })
-
-    await this.transactionManager.executeTransaction(async (session) => {
-      await this.workspaceRepository.save(workspace, { session })
-      await this.workspaceMemberRepository.save(workspacemember, { session })
-    })
+    const workspace = await this.transactionManager.executeTransaction(
+      (session) =>
+        this.provisionWorkspace.create(
+          { name, slug, companySize, companyType, ownerId: userIdResult },
+          workspaceAdminRole.id,
+          { session }
+        )
+    )
 
     return { workspace: WorkspaceMapper.toOutputDto(workspace) }
   }

@@ -4,6 +4,7 @@ import { SESSION_AUTH_KEY } from '@/shared/presentation/decorators/session-auth.
 import { IAuthService } from '../../application/services/auth.service.interface'
 import { AccessTokenGuard } from './access-token.guard'
 import { RefreshTokenGuard } from './refresh-token.guard'
+import { WorkspaceController } from '@/modules/workspace/presentation/controllers/workspace.controller'
 
 describe('Pre-workspace session authentication', () => {
   const sessionGuard = { canActivate: jest.fn() }
@@ -64,5 +65,37 @@ describe('Pre-workspace session authentication', () => {
       'Access token is missing'
     )
     expect(sessionGuard.canActivate).not.toHaveBeenCalled()
+  })
+
+  it('allows invitation previews before login and requires a signed-in identity to accept', async () => {
+    const invitationGuard = new AccessTokenGuard(
+      new Reflector(),
+      authService as unknown as IAuthService,
+      sessionGuard as unknown as RefreshTokenGuard
+    )
+    const route = (
+      handler: 'getInvitation' | 'acceptWorkspaceInvitation',
+      cookies: Record<string, string> = {}
+    ) =>
+      ({
+        ...context(cookies),
+        // Nest reads route metadata from the original, unbound handler.
+        // eslint-disable-next-line @typescript-eslint/unbound-method
+        getHandler: () => WorkspaceController.prototype[handler],
+        getClass: () => WorkspaceController,
+      }) as ExecutionContext
+
+    await expect(
+      invitationGuard.canActivate(route('getInvitation'))
+    ).resolves.toBe(true)
+    await expect(
+      invitationGuard.canActivate(route('acceptWorkspaceInvitation'))
+    ).rejects.toBeInstanceOf(UnauthorizedException)
+    sessionGuard.canActivate.mockResolvedValue(true)
+    await expect(
+      invitationGuard.canActivate(
+        route('acceptWorkspaceInvitation', { refresh_token: 'session-cookie' })
+      )
+    ).resolves.toBe(true)
   })
 })

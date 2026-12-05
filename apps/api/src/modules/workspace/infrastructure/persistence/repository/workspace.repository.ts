@@ -6,7 +6,11 @@ import {
   FindWorkspaceQuery,
   IWorkspaceRepository,
 } from '@/modules/workspace/application'
-import { Workspace, WorkspaceStatus } from '@/modules/workspace/domain'
+import {
+  Workspace,
+  WorkspaceMemberStatus,
+  WorkspaceStatus,
+} from '@/modules/workspace/domain'
 import { WorkspaceId } from '@/modules/workspace/domain'
 import { InjectModel } from '@nestjs/mongoose'
 import { Model, QueryFilter } from 'mongoose'
@@ -19,7 +23,7 @@ import {
 } from '../schema/workspace-member.schema'
 import { UserId } from '@/modules/user/domain'
 import { WorkspaceListItem } from '@/modules/workspace/application/model/workspaces-list'
-import { PaginatedResult } from '@/shared/application'
+import { type ITransactionOptions, PaginatedResult } from '@/shared/application'
 
 export class WorkspaceRepository implements IWorkspaceRepository {
   private readonly logger = new Logger(WorkspaceRepository.name)
@@ -30,11 +34,18 @@ export class WorkspaceRepository implements IWorkspaceRepository {
     private readonly memberModel: Model<WorkspaceMemberDocument>
   ) {}
 
-  async findById(id: WorkspaceId): Promise<Workspace | null> {
-    const document = await this.workspaceModel.findOne({
-      id: id.value,
-      deletedAt: null,
-    })
+  async findById(
+    id: WorkspaceId,
+    options?: ITransactionOptions
+  ): Promise<Workspace | null> {
+    const document = await this.workspaceModel.findOne(
+      {
+        id: id.value,
+        deletedAt: null,
+      },
+      null,
+      options
+    )
 
     if (!document) return null
 
@@ -45,7 +56,9 @@ export class WorkspaceRepository implements IWorkspaceRepository {
     userId,
   }: FindUserWorkspacesParams): Promise<WorkspaceListItem[]> {
     // 1. Find all memberships for this user
-    const memberships = await this.memberModel.find({ userId }).lean().exec()
+    const memberships = await this.memberModel
+      .find({ userId, status: WorkspaceMemberStatus.ACTIVE })
+      .exec()
 
     if (!memberships.length) return []
 
@@ -131,8 +144,7 @@ export class WorkspaceRepository implements IWorkspaceRepository {
   }: FindActiveContextParams): Promise<ActiveWorkspaceContext | null> {
     // 1. Verify Membership First
     const membership = await this.memberModel
-      .findOne({ workspaceId, userId })
-      .lean()
+      .findOne({ workspaceId, userId, status: WorkspaceMemberStatus.ACTIVE })
       .exec()
 
     if (!membership) {
@@ -142,7 +154,6 @@ export class WorkspaceRepository implements IWorkspaceRepository {
     // 2. Fetch the actual Workspace
     const workspaceDoc = await this.workspaceModel
       .findOne({ id: workspaceId, status: WorkspaceStatus.ACTIVE })
-      .lean()
       .exec()
 
     if (!workspaceDoc) {
@@ -151,7 +162,7 @@ export class WorkspaceRepository implements IWorkspaceRepository {
 
     return {
       workspace: WorkspaceMapper.toDomain(workspaceDoc), // 3. Map to Domain Entity
-      roleId: membership.roleId,
+      roleId: String(membership.roleId),
     }
   }
 
@@ -163,7 +174,6 @@ export class WorkspaceRepository implements IWorkspaceRepository {
     // We strictly enforce status: 'ACTIVE' so suspended workspaces act as if they don't exist
     const workspaceDoc = await this.workspaceModel
       .findOne({ slug, status: WorkspaceStatus.ACTIVE })
-      .lean()
       .exec()
 
     this.logger.debug('workspace', workspaceDoc)
@@ -178,8 +188,8 @@ export class WorkspaceRepository implements IWorkspaceRepository {
       .findOne({
         workspaceId: workspaceDoc.id, // Maps to the internal tenant ID
         userId: userId.value,
+        status: WorkspaceMemberStatus.ACTIVE,
       })
-      .lean()
       .exec()
 
     this.logger.debug('user data : ', { slug, userId })
@@ -194,26 +204,29 @@ export class WorkspaceRepository implements IWorkspaceRepository {
 
     return {
       workspace: WorkspaceMapper.toDomain(workspaceDoc),
-      roleId: membership.roleId,
+      roleId: String(membership.roleId),
     }
   }
 
-  async save(org: Workspace): Promise<void> {
+  async save(org: Workspace, options?: ITransactionOptions): Promise<void> {
     const persistenceData = WorkspaceMapper.toPersistence(org)
 
-    const existingOrg = await this.workspaceModel.findOne({
-      id: org.id.value,
-    })
+    const existingOrg = await this.workspaceModel.findOne(
+      { id: org.id.value },
+      null,
+      options
+    )
 
     if (existingOrg) {
       await this.workspaceModel.updateOne(
         { id: org.id.value },
-        { $set: persistenceData }
+        { $set: persistenceData },
+        options
       )
       this.logger.debug(`Updated workspace: ${org.id.value}`)
     } else {
       const newOrg = new this.workspaceModel(persistenceData)
-      await newOrg.save()
+      await newOrg.save(options)
       this.logger.debug(`Created workspace: ${org.id.value}`)
     }
   }

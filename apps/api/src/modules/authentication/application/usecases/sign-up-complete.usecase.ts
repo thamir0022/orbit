@@ -9,9 +9,7 @@ import {
   USER_REPOSITORY,
 } from '@/modules/user/application'
 import {
-  type IWorkspaceMemberRepository,
   type IWorkspaceRepository,
-  WORKSPACE_MEMBER_REPOSITORY,
   WORKSPACE_REPOSITORY,
 } from '@/modules/workspace/application'
 import {
@@ -22,7 +20,10 @@ import {
   User,
   AccountAlreadyExistsException,
 } from '@/modules/user/domain'
-import { Workspace, WorkspaceMember } from '@/modules/workspace/domain'
+import {
+  PROVISION_WORKSPACE,
+  type IProvisionWorkspace,
+} from '@/modules/workspace/application/services/provision-workspace.service'
 import {
   type SignUpCompleteInputDto,
   type SignUpCompleteOutputDto,
@@ -54,8 +55,8 @@ export class SignUpCompleteUseCase implements ISignUpCompleteUseCase {
     private readonly userRepository: IUserRepository,
     @Inject(WORKSPACE_REPOSITORY)
     private readonly workspaceRepository: IWorkspaceRepository,
-    @Inject(WORKSPACE_MEMBER_REPOSITORY)
-    private readonly workspaceMemberRepository: IWorkspaceMemberRepository,
+    @Inject(PROVISION_WORKSPACE)
+    private readonly provisionWorkspace: IProvisionWorkspace,
     @Inject(TRANSACTION_MANAGER)
     private readonly transactionManager: ITransactionManager,
     @Inject(AUTH_SERVICE)
@@ -117,32 +118,26 @@ export class SignUpCompleteUseCase implements ISignUpCompleteUseCase {
 
     newUser.recordLogin()
 
-    const newWorkspace = Workspace.create({
-      name: org.name,
-      slug: org.slug,
-      defaultPlanId: '019c74bd-9862-7369-b600-0eed36827f90', // TODO: Resolve via Default Plan Service
-      ownerId: newUser.id,
-      companySize: org.companySize,
-      companyType: org.companyType,
-    })
-
     const workspaceAdminRoleId =
       await this.authService.getWorkspaceAdminRoleId()
 
-    const newWorkspaceMember = WorkspaceMember.create({
-      workspaceId: newWorkspace.id,
-      userId: newUser.id,
-      roleId: workspaceAdminRoleId,
-    })
-
     // 4. ATOMIC DATABASE TRANSACTION
-    await this.transactionManager.executeTransaction(async (session) => {
-      await this.userRepository.save(newUser, { session: session })
-      await this.workspaceRepository.save(newWorkspace, { session: session })
-      await this.workspaceMemberRepository.save(newWorkspaceMember, {
-        session: session,
-      })
-    })
+    const newWorkspace = await this.transactionManager.executeTransaction(
+      async (session) => {
+        await this.userRepository.save(newUser, { session })
+        return this.provisionWorkspace.create(
+          {
+            name: org.name,
+            slug: org.slug,
+            companySize: org.companySize,
+            companyType: org.companyType,
+            ownerId: newUser.id,
+          },
+          workspaceAdminRoleId,
+          { session }
+        )
+      }
+    )
 
     this.logger.log(
       `User ${newUser.id.value} and Workspace ${newWorkspace.id.value} created atomically.`

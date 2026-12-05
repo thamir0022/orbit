@@ -12,20 +12,21 @@ import { IInviteWorkspaceMemberUseCase } from './invite-workspace-member.interfa
 import { WorkspaceId } from '../../domain'
 import { RoleId } from '@/modules/authorization/domain/value-objects/role-id.vo'
 import {
-  type IWorkspaceRepository,
-  WORKSPACE_REPOSITORY,
-} from '../repository/workspace.repository.interface'
+  WORKSPACE_MEMBER_REPOSITORY,
+  type IWorkspaceMemberRepository,
+} from '../repository/workspace-member.repository.interface'
+import { WorkspaceMemberAccessService } from '../services/workspace-member-access.service'
+import { WorkspaceMemberCapacityService } from '../services/workspace-member-capacity.service'
 import { Inject } from '@nestjs/common'
 import {
   UserAlreadyWorkspaceMemberException,
   WorkspaceInvitationAlreadyExistsException,
-  WorkspaceNotFoundException,
 } from '../../domain/exceptions/workspace.exception'
 import {
   type IRoleRepository,
   ROLE_REPOSITORY,
 } from '@/modules/authorization/application/repositories/role.repository'
-import { RoleNotFoundException } from '@/modules/authorization/domain/exception/authorization.exception'
+import { assertAssignableMemberRole } from '../services/workspace-member-role'
 import {
   WORKSPACE_INVITATION_REPOSITORY,
   type IWorkspaceInvitationRepository,
@@ -50,8 +51,10 @@ import {
 
 export class InviteWorkspaceMemberUseCase implements IInviteWorkspaceMemberUseCase {
   constructor(
-    @Inject(WORKSPACE_REPOSITORY)
-    private readonly workspaceRepository: IWorkspaceRepository,
+    private readonly access: WorkspaceMemberAccessService,
+    private readonly capacity: WorkspaceMemberCapacityService,
+    @Inject(WORKSPACE_MEMBER_REPOSITORY)
+    private readonly members: IWorkspaceMemberRepository,
     @Inject(USER_REPOSITORY)
     private readonly userRepository: IUserRepository,
     @Inject(ROLE_REPOSITORY)
@@ -78,63 +81,57 @@ export class InviteWorkspaceMemberUseCase implements IInviteWorkspaceMemberUseCa
     const inviterId = UserId.fromString(input.invitedBy)
     const roleId = RoleId.fromString(input.roleId)
 
-    const workspace = await this.workspaceRepository.findById(workspaceId)
-
-    if (!workspace) throw new WorkspaceNotFoundException()
-
-    const role = await this.roleRepository.findById(roleId.value)
-
-    const inviter = await this.userRepository.findById(inviterId)
-
-    if (!inviter) throw new AccountNotFoundException()
-
-    if (!role) throw new RoleNotFoundException()
-
-    if (
-      !role.isPredefined &&
-      role.workspaceId &&
-      !role.workspaceId.equals(workspaceId)
-    )
-      throw new RoleNotFoundException()
-
-    const alreadyInvited =
-      await this.invitationRepository.existsPendingInvitation(
-        workspaceId,
-        emailResult.value
-      )
-
-    if (alreadyInvited) throw new WorkspaceInvitationAlreadyExistsException()
-
-    const existingUser = await this.userRepository.findByEmail(
-      emailResult.value
-    )
-
-    if (existingUser) {
-      const isMember = await this.workspaceRepository.isMember(
-        workspaceId,
-        existingUser.userId
-      )
-
-      if (isMember) throw new UserAlreadyWorkspaceMemberException()
-    }
-
-    const token = this.invitationService.generateToken() //TODO: Make the token a VO (workspace invitation token vo)
-
+    const token = this.invitationService.generateToken()
     const tokenHash = this.invitationService.hashToken(token)
+    const { invitation, workspace, role, inviter } =
+      await this.transactionmanager.executeTransaction(
+        async (session) => {
+          const options = { session }
+          const workspace = await this.access.authorize(
+            workspaceId,
+            inviterId.value,
+            ['member:invite'],
+            options
+          )
+          const role = await this.roleRepository.findById(roleId.value, options)
+          assertAssignableMemberRole(role, workspaceId)
+          const inviter = await this.userRepository.findById(inviterId, options)
+          if (!inviter) throw new AccountNotFoundException()
+          const existingUser = await this.userRepository.findByEmail(
+            emailResult.value,
+            options
+          )
+          if (
+            existingUser &&
+            (existingUser.userId.equals(workspace.ownerId) ||
+              (await this.members.exists(
+                { workspaceId, userId: existingUser.userId },
+                options
+              )))
+          )
+            throw new UserAlreadyWorkspaceMemberException()
 
-    const invitation = WorkspaceInvitation.create({
-      workspaceId,
-      email: emailResult.value,
-      roleId,
-      invitedBy: inviterId,
-      tokenHash,
-    })
-
-    await this.transactionmanager.executeTransaction(async (session) => {
-      await this.invitationRepository.save(invitation, {
-        session,
-      })
-    })
+          if (
+            await this.invitationRepository.existsPendingInvitation(
+              workspaceId,
+              emailResult.value,
+              options
+            )
+          )
+            throw new WorkspaceInvitationAlreadyExistsException()
+          await this.capacity.consume(workspaceId, options)
+          const invitation = WorkspaceInvitation.create({
+            workspaceId,
+            email: emailResult.value,
+            roleId,
+            invitedBy: inviterId,
+            tokenHash,
+          })
+          await this.invitationRepository.save(invitation, options)
+          return { invitation, workspace, role, inviter }
+        },
+        { retryTransient: true }
+      )
 
     await this.mailService.sendWorkspaceInvitationEmail(
       emailResult.value.value,

@@ -41,7 +41,10 @@ export interface IWorkspaceMemberRepository extends IBaseRepository<
   WorkspaceMember,
   string
 > {
-  exists(query: ExistsWorkspaceMemberQuery): Promise<boolean>
+  exists(
+    query: ExistsWorkspaceMemberQuery,
+    options?: ITransactionOptions
+  ): Promise<boolean>
   /** Returns only identity fields for a page of workspace members. */
   findSummaries(
     query: Pick<FindWorkspaceMembersQuery, 'workspaceId' | 'page' | 'limit'>
@@ -49,7 +52,14 @@ export interface IWorkspaceMemberRepository extends IBaseRepository<
   findAll(
     query: FindWorkspaceMembersQuery
   ): Promise<PaginatedResult<WorkspaceMemberDto[]>>
-  findMember(query: FindMemberQuery): Promise<WorkspaceMemberDto | null>
+  findMember(
+    query: FindMemberQuery,
+    options?: ITransactionOptions
+  ): Promise<WorkspaceMemberDto | null>
+  removeMember(
+    query: FindMemberQuery,
+    options: Required<ITransactionOptions>
+  ): Promise<void>
   replaceRole(
     oldRoleId: RoleId,
     newRoleId: RoleId,

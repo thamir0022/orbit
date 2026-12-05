@@ -64,9 +64,12 @@ export class MongoWorkspaceInvitationRepository implements IWorkspaceInvitationR
   }
 
   async findByTokenHash(
-    tokenHash: string
+    tokenHash: string,
+    options?: ITransactionOptions
   ): Promise<WorkspaceInvitation | null> {
-    const document = await this.model.findOne({ tokenHash }).exec()
+    const document = await this.model
+      .findOne({ tokenHash }, null, options)
+      .exec()
 
     return document ? WorkspaceInvitationMapper.toDomain(document) : null
   }
@@ -80,6 +83,7 @@ export class MongoWorkspaceInvitationRepository implements IWorkspaceInvitationR
         workspaceId: workspaceId.value,
         email: email.value,
         status: WorkspaceInvitationStatus.PENDING,
+        expiresAt: { $gt: new Date() },
       })
       .exec()
 
@@ -88,34 +92,19 @@ export class MongoWorkspaceInvitationRepository implements IWorkspaceInvitationR
 
   async existsPendingInvitation(
     workspaceId: WorkspaceId,
-    email: Email
+    email: Email,
+    options?: ITransactionOptions
   ): Promise<boolean> {
     const exists = await this.model
       .exists({
         workspaceId: workspaceId.value,
         email: email.value,
         status: WorkspaceInvitationStatus.PENDING,
+        expiresAt: { $gt: new Date() },
       })
+      .session(options?.session ?? null)
       .exec()
 
     return !!exists
-  }
-
-  async revokeExpiredInvitations(): Promise<number> {
-    const result = await this.model.updateMany(
-      {
-        status: WorkspaceInvitationStatus.PENDING,
-        expiresAt: {
-          $lt: new Date(),
-        },
-      },
-      {
-        $set: {
-          status: WorkspaceInvitationStatus.REVOKED,
-        },
-      }
-    )
-
-    return result.modifiedCount
   }
 }

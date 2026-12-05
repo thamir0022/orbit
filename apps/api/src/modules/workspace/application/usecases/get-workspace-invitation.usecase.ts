@@ -26,7 +26,7 @@ import {
   type IWorkspaceRepository,
   WORKSPACE_REPOSITORY,
 } from '../repository/workspace.repository.interface'
-import { RoleNotFoundException } from '@/modules/authorization/domain/exception/authorization.exception'
+import { assertAssignableMemberRole } from '../services/workspace-member-role'
 import {
   type IRoleRepository,
   ROLE_REPOSITORY,
@@ -83,11 +83,7 @@ export class GetWorkspaceInvitationUseCase implements IGetWorkspaceInvitationUse
 
     if (!workspace) throw new WorkspaceNotFoundException()
 
-    if (
-      !role ||
-      (!role.isPredefined && invitation.workspaceId.equals(role.workspaceId))
-    )
-      throw new RoleNotFoundException()
+    assertAssignableMemberRole(role, invitation.workspaceId)
 
     return {
       workspaceName: workspace.name,

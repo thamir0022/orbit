@@ -33,6 +33,7 @@ export class RoleModel {
 
   @Prop({
     required: true,
+    type: String,
     enum: RoleScope,
   })
   scope!: RoleScope

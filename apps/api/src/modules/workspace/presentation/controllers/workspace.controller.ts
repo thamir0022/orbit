@@ -15,6 +15,7 @@ import {
 } from '@nestjs/common'
 import { ResponseMessage } from '@/shared/presentation/decorators/response-message.decorator'
 import { SessionAuth } from '@/shared/presentation/decorators/session-auth.decorator'
+import { Public } from '@/shared/presentation/decorators/public.decorator'
 import { Messages } from '../enums/response-messages.enum'
 import {
   GET_ACTIVE_WORKSPACE,
@@ -243,11 +244,12 @@ export class WorkspaceController {
   async updateWorkspaceMember(
     @Param('id') memberId: string,
     @Body() { roleId, status }: UpdateWorkspaceMemberRequest,
-    @CurrentAuth('workspaceId') workspaceId: string
+    @CurrentAuth() auth: AuthContext
   ) {
     return this.updateWorkspaceMemberUseCase.execute({
       memberId,
-      workspaceId,
+      workspaceId: auth.workspaceId!,
+      actorId: auth.userId,
       roleId,
       status,
     })
@@ -256,11 +258,12 @@ export class WorkspaceController {
   @Delete('/members/:id/remove')
   async removeWorkspaceMember(
     @Param('id') memberId: string,
-    @CurrentAuth('workspaceId') workspaceId: string
+    @CurrentAuth() auth: AuthContext
   ) {
     return this.removeWorkspaceMemberUseCase.execute({
       memberId,
-      workspaceId,
+      workspaceId: auth.workspaceId!,
+      actorId: auth.userId,
     })
   }
 
@@ -310,6 +313,7 @@ export class WorkspaceController {
   }
 
   @Get('invite/:token')
+  @Public()
   async getInvitation(
     @Param('token', WorkspaceInvitationTokenPipe) token: string
   ): Promise<GetWorkspaceInvitationResponse> {
@@ -319,6 +323,7 @@ export class WorkspaceController {
   }
 
   @Post('invite/:token/accept')
+  @SessionAuth()
   async acceptWorkspaceInvitation(
     @CurrentAuth('userId') userId: string,
     @Param('token', WorkspaceInvitationTokenPipe) token: string

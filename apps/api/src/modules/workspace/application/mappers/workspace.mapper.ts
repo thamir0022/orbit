@@ -19,6 +19,7 @@ export class WorkspaceMapper {
       slug: workspace.slug,
       ownerId: workspace.ownerId.value,
       planId: workspace.planId,
+      subscriptionId: workspace.subscriptionId,
       companySize: workspace.companySize,
       companyType: workspace.companyType,
       settings: workspace.settings.toPrimitives(),

@@ -48,6 +48,7 @@ export class WorkspaceInvitationModel {
 
   @Prop({
     required: true,
+    type: String,
     enum: WorkspaceInvitationStatus,
     index: true,
   })

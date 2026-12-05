@@ -1,4 +1,9 @@
 import { Module } from '@nestjs/common'
+import { SubscriptionCoreModule } from '../subscription/subscription-core.module'
+import {
+  PROVISION_WORKSPACE,
+  ProvisionWorkspaceService,
+} from './application/services/provision-workspace.service'
 import { GET_WORKSPACE_MEMBER_SUMMARIES } from './application/usecases/get-workspace-member-summaries.interface'
 import { GetWorkspaceMemberSummariesUseCase } from './application/usecases/get-workspace-member-summaries.usecase'
 import { MongooseModule } from '@nestjs/mongoose'
@@ -60,8 +65,15 @@ import { UpdateWorkspaceRoleUseCase } from './application/usecases/update-worksp
 import { DELETE_WORKSPACE_ROLE } from './application/usecases/delete-workspace-role.interface'
 import { DeleteWorkspaceUseCase } from './application/usecases/delete-workspace-role.usecase'
 
+import { RedeemWorkspaceInvitationService } from './application/services/redeem-workspace-invitation.service'
+
+import { WorkspaceMemberAccessService } from './application/services/workspace-member-access.service'
+
+import { WorkspaceMemberCapacityService } from './application/services/workspace-member-capacity.service'
+
 @Module({
   imports: [
+    SubscriptionCoreModule,
     UserModule,
     AuthorizationModule,
     MongooseModule.forFeature([
@@ -75,6 +87,10 @@ import { DeleteWorkspaceUseCase } from './application/usecases/delete-workspace-
   ],
   controllers: [WorkspaceController],
   providers: [
+    WorkspaceMemberCapacityService,
+    WorkspaceMemberAccessService,
+    RedeemWorkspaceInvitationService,
+    { provide: PROVISION_WORKSPACE, useClass: ProvisionWorkspaceService },
     {
       provide: GET_WORKSPACE_MEMBER_SUMMARIES,
       useClass: GetWorkspaceMemberSummariesUseCase,
@@ -154,6 +170,8 @@ import { DeleteWorkspaceUseCase } from './application/usecases/delete-workspace-
     },
   ],
   exports: [
+    RedeemWorkspaceInvitationService,
+    PROVISION_WORKSPACE,
     WORKSPACE_REPOSITORY,
     WORKSPACE_MEMBER_REPOSITORY,
     WORKSPACE_INVITATION_REPOSITORY,

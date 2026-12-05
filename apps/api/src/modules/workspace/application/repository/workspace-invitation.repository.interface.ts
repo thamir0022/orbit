@@ -1,4 +1,4 @@
-import { IBaseRepository } from '@/shared/application'
+import { IBaseRepository, ITransactionOptions } from '@/shared/application'
 
 import { WorkspaceInvitation } from '../../domain/entities/workspace-invitation.entity'
 
@@ -10,7 +10,10 @@ export interface IWorkspaceInvitationRepository extends IBaseRepository<
   WorkspaceInvitation,
   WorkspaceInvitationId
 > {
-  findByTokenHash(token: string): Promise<WorkspaceInvitation | null>
+  findByTokenHash(
+    token: string,
+    options?: ITransactionOptions
+  ): Promise<WorkspaceInvitation | null>
 
   findPendingByEmail(
     workspaceId: WorkspaceId,
@@ -19,10 +22,9 @@ export interface IWorkspaceInvitationRepository extends IBaseRepository<
 
   existsPendingInvitation(
     workspaceId: WorkspaceId,
-    email: Email
+    email: Email,
+    options?: ITransactionOptions
   ): Promise<boolean>
-
-  revokeExpiredInvitations(): Promise<number>
 }
 
 export const WORKSPACE_INVITATION_REPOSITORY = Symbol(

@@ -90,15 +90,16 @@ export class WorkspaceModel {
   verification!: VerificationSchema
 
   // Company meta
-  @Prop({ enum: CompanySize })
+  @Prop({ type: String, enum: CompanySize })
   companySize?: CompanySize
 
-  @Prop({ enum: CompanyType })
+  @Prop({ type: String, enum: CompanyType })
   companyType?: CompanyType
 
   // Status
   @Prop({
     required: true,
+    type: String,
     default: 'active',
     enum: WorkspaceStatus,
     index: true,

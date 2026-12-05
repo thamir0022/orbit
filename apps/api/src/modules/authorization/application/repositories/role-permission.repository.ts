@@ -5,7 +5,10 @@ import { ITransactionOptions } from '@/shared/application'
 
 export interface RolePermissionRepository {
   findPermissionsByRoleId(roleId: RoleId): Promise<string[]>
-  findPermissionKeysByRoleId(roleId: string): Promise<string[]>
+  findPermissionKeysByRoleId(
+    roleId: string,
+    options?: ITransactionOptions
+  ): Promise<string[]>
   // findPermissionKeysByUserId(
   //   userId: UserId,
   //   workspaceId: WorkspaceId

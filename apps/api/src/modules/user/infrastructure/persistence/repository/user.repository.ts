@@ -75,11 +75,18 @@ export class UserRepository implements IUserRepository {
     this.logger.debug(`Created user: ${user.userId.value}`)
   }
 
-  async findById(id: UserId): Promise<User | null> {
-    const document = await this.userModel.findOne({
-      id: id.value,
-      deletedAt: null,
-    })
+  async findById(
+    id: UserId,
+    options?: ITransactionOptions
+  ): Promise<User | null> {
+    const document = await this.userModel.findOne(
+      {
+        id: id.value,
+        deletedAt: null,
+      },
+      null,
+      options
+    )
 
     if (!document) {
       return null
@@ -153,11 +160,18 @@ export class UserRepository implements IUserRepository {
     }
   }
 
-  async findByEmail(email: Email): Promise<User | null> {
-    const document = await this.userModel.findOne({
-      email: email.value,
-      deletedAt: null,
-    })
+  async findByEmail(
+    email: Email,
+    options?: ITransactionOptions
+  ): Promise<User | null> {
+    const document = await this.userModel.findOne(
+      {
+        email: email.value,
+        deletedAt: null,
+      },
+      null,
+      options
+    )
 
     if (!document) {
       return null

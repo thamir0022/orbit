@@ -101,7 +101,10 @@ export class WorkspaceMemberRepository implements IWorkspaceMemberRepository {
     }
   }
 
-  async findMember(query: FindMemberQuery): Promise<WorkspaceMemberDto | null> {
+  async findMember(
+    query: FindMemberQuery,
+    options?: ITransactionOptions
+  ): Promise<WorkspaceMemberDto | null> {
     const pipeline: PipelineStage[] = [
       {
         $match: {
@@ -162,8 +165,9 @@ export class WorkspaceMemberRepository implements IWorkspaceMemberRepository {
     ]
 
     // Destructure the first element from the aggregation array
-    const [result] =
-      await this.memberModel.aggregate<WorkspaceMemberDto>(pipeline)
+    const [result] = await this.memberModel
+      .aggregate<WorkspaceMemberDto>(pipeline)
+      .option({ session: options?.session })
 
     // Return the result if it exists, otherwise return null
     return result ?? null
@@ -328,6 +332,16 @@ export class WorkspaceMemberRepository implements IWorkspaceMemberRepository {
     await this.memberModel.deleteOne({ id }, { session: options?.session })
   }
 
+  async removeMember(
+    { workspaceId, memberId }: FindMemberQuery,
+    options: Required<ITransactionOptions>
+  ): Promise<void> {
+    await this.memberModel.deleteOne(
+      { workspaceId: workspaceId.value, userId: memberId.value },
+      options
+    )
+  }
+
   async save(
     member: WorkspaceMember,
     options?: ITransactionOptions
@@ -348,11 +362,10 @@ export class WorkspaceMemberRepository implements IWorkspaceMemberRepository {
       .exec()
   }
 
-  async exists({
-    workspaceId,
-    email,
-    userId,
-  }: ExistsWorkspaceMemberQuery): Promise<boolean> {
+  async exists(
+    { workspaceId, email, userId }: ExistsWorkspaceMemberQuery,
+    options?: ITransactionOptions
+  ): Promise<boolean> {
     if (!userId && !email)
       throw new Error(
         'Either userId or email is required to check member existence.'
@@ -365,7 +378,10 @@ export class WorkspaceMemberRepository implements IWorkspaceMemberRepository {
     if (userId) filter.userId = userId.value
     if (email) filter.email = email.value
 
-    const doc = await this.memberModel.exists(filter).exec()
+    const doc = await this.memberModel
+      .exists(filter)
+      .session(options?.session ?? null)
+      .exec()
 
     return !!doc
   }

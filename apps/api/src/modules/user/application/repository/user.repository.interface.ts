@@ -1,5 +1,5 @@
 import { User, Email, UserId, UserStatus } from '@/modules/user/domain'
-import { IBaseRepository } from '@/shared/application'
+import { IBaseRepository, ITransactionOptions } from '@/shared/application'
 import { PaginatedResult } from '@/shared/application/repository/paginated-result'
 
 /**
@@ -24,7 +24,7 @@ export type FindUsersQuery = {
 
 export interface IUserRepository extends IBaseRepository<User, UserId> {
   findAll(options: FindUsersQuery): Promise<PaginatedResult<User[] | []>>
-  findByEmail(email: Email): Promise<User | null>
+  findByEmail(email: Email, options?: ITransactionOptions): Promise<User | null>
   existsByEmail(email: Email): Promise<boolean>
 }
 

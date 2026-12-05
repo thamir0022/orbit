@@ -35,8 +35,11 @@ export class MongoRoleRepository implements IRoleRepository {
       .exec()
   }
 
-  async findById(id: string): Promise<Role | null> {
-    const document = await this.roleModel.findOne({ id }).exec()
+  async findById(
+    id: string,
+    options?: ITransactionOptions
+  ): Promise<Role | null> {
+    const document = await this.roleModel.findOne({ id }, null, options).exec()
 
     return document ? RoleMapper.toDomain(document) : null
   }

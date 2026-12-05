@@ -41,6 +41,8 @@ export interface WorkspaceProps {
 
 // Props for Creation (User Input)
 export interface CreateWorkspaceProps {
+  id?: WorkspaceId
+  subscriptionId?: string
   name: string
   slug: string
   ownerId: UserId
@@ -98,7 +100,7 @@ export class Workspace extends AggregateRoot<WorkspaceId> {
   // --- Factory Method ---
 
   static create(props: CreateWorkspaceProps): Workspace {
-    const workspaceId = WorkspaceId.create()
+    const workspaceId = props.id ?? WorkspaceId.create()
 
     const org = new Workspace({
       id: workspaceId,
@@ -109,6 +111,7 @@ export class Workspace extends AggregateRoot<WorkspaceId> {
       companyType: props.companyType,
 
       planId: props.defaultPlanId, // Injected, not hardcoded
+      subscriptionId: props.subscriptionId,
 
       // Initialize Value Objects with Defaults
       settings: WorkspaceSettings.createDefault(),
