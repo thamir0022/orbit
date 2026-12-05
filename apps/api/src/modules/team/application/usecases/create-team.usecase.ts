@@ -1,6 +1,10 @@
 import { Inject, Injectable } from '@nestjs/common'
 
 import { ITransactionManager, TRANSACTION_MANAGER } from '@/shared/application'
+import {
+  SUBSCRIPTION_ENTITLEMENTS,
+  type ISubscriptionEntitlementService,
+} from '@/modules/subscription/application/subscription-entitlement.port'
 
 import {
   WorkspaceId,
@@ -63,7 +67,10 @@ export class CreateTeamUseCase implements ICreateTeamUseCase {
     private readonly teamQueryRepository: TeamQueryRepository,
 
     @Inject(TRANSACTION_MANAGER)
-    private readonly transactionManager: ITransactionManager
+    private readonly transactionManager: ITransactionManager,
+
+    @Inject(SUBSCRIPTION_ENTITLEMENTS)
+    private readonly entitlements: ISubscriptionEntitlementService
   ) {}
 
   async execute(input: CreateTeamInput): Promise<CreateTeamOutput> {
@@ -162,6 +169,15 @@ export class CreateTeamUseCase implements ICreateTeamUseCase {
      */
     const team = await this.transactionManager.executeTransaction(
       async (session) => {
+        const [actor] =
+          await this.workspaceMemberRepository.findMembersByWorkspaceIdAndUserIds(
+            { workspaceId, userIds: [actorId] },
+            { session }
+          )
+        if (!actor) throw new WorkspaceMemberNotFoundException()
+        if (actor.status !== WorkspaceMemberStatus.ACTIVE)
+          throw new WorkspaceMemberNotActiveException()
+
         const key = TeamKey.generate(input.name)
 
         const newTeam = Team.create({
@@ -174,6 +190,9 @@ export class CreateTeamUseCase implements ICreateTeamUseCase {
           createdBy: actorId.value,
         })
 
+        await this.entitlements.consume(workspaceId.value, 'teams', 1, {
+          session,
+        })
         await this.teamRepository.save(newTeam, {
           session,
         })
@@ -196,7 +215,8 @@ export class CreateTeamUseCase implements ICreateTeamUseCase {
         }
 
         return newTeam
-      }
+      },
+      { retryTransient: true }
     )
 
     /**

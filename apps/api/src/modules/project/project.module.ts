@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common'
+import { SubscriptionCoreModule } from '../subscription/subscription-core.module'
 
 import { MongooseModule } from '@nestjs/mongoose'
 
@@ -44,6 +45,7 @@ import {
     ]),
 
     WorkspaceModule,
+    SubscriptionCoreModule,
   ],
   controllers: [ProjectController],
   providers: [

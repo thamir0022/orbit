@@ -81,6 +81,7 @@ export class MongoProjectRepository implements ProjectRepository {
     const query = this.projectModel.replaceOne(
       {
         id: entity.projectId.value,
+        workspaceId: entity.workspaceId.value,
       },
       persistence,
       {

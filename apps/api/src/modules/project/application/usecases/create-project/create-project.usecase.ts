@@ -8,8 +8,16 @@ import {
   IWorkspaceMemberRepository,
   WORKSPACE_MEMBER_REPOSITORY,
 } from '@/modules/workspace/application'
-import { WorkspaceId } from '@/modules/workspace/domain'
+import { WorkspaceId, WorkspaceMemberStatus } from '@/modules/workspace/domain'
+import {
+  WorkspaceMemberNotFoundException,
+  WorkspaceMemberNotActiveException,
+} from '@/modules/workspace/domain/exceptions/workspace.exception'
 import { ITransactionManager, TRANSACTION_MANAGER } from '@/shared/application'
+import {
+  SUBSCRIPTION_ENTITLEMENTS,
+  type ISubscriptionEntitlementService,
+} from '@/modules/subscription/application/subscription-entitlement.port'
 
 import {
   PROJECT_QUERY_REPOSITORY,
@@ -38,7 +46,10 @@ export class CreateProjectUseCase implements ICreateProjectUseCase {
     private readonly workspaceMemberRepository: IWorkspaceMemberRepository,
 
     @Inject(TRANSACTION_MANAGER)
-    private readonly transactionManager: ITransactionManager
+    private readonly transactionManager: ITransactionManager,
+
+    @Inject(SUBSCRIPTION_ENTITLEMENTS)
+    private readonly entitlements: ISubscriptionEntitlementService
   ) {}
 
   async execute(input: CreateProjectInput): Promise<CreateProjectOutput> {
@@ -47,6 +58,15 @@ export class CreateProjectUseCase implements ICreateProjectUseCase {
 
     const project = await this.transactionManager.executeTransaction(
       async (session) => {
+        const [actor] =
+          await this.workspaceMemberRepository.findMembersByWorkspaceIdAndUserIds(
+            { workspaceId, userIds: [actorId] },
+            { session }
+          )
+        if (!actor) throw new WorkspaceMemberNotFoundException()
+        if (actor.status !== WorkspaceMemberStatus.ACTIVE)
+          throw new WorkspaceMemberNotActiveException()
+
         const projectKey = ProjectKey.generate(input.name)
 
         const leadId =
@@ -73,10 +93,14 @@ export class CreateProjectUseCase implements ICreateProjectUseCase {
           createdBy: actorId,
         })
 
+        await this.entitlements.consume(workspaceId.value, 'projects', 1, {
+          session,
+        })
         await this.projectRepository.save(project, { session })
 
         return project
-      }
+      },
+      { retryTransient: true }
     )
 
     const result = await this.projectQueryRepository.findByWorkspaceIdAndKey({

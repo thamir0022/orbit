@@ -104,7 +104,6 @@ export class MongoTeamRepository implements TeamRepository {
           session: options?.session,
         }
       )
-      .lean()
       .exec()
 
     return document ? TeamMapper.toDomainDto(document) : null
@@ -139,6 +138,7 @@ export class MongoTeamRepository implements TeamRepository {
       .replaceOne(
         {
           id: persistenceModel.id,
+          workspaceId: team.workspaceId.value,
         },
         persistenceModel,
         {

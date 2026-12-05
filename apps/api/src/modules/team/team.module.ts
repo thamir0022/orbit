@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common'
+import { SubscriptionCoreModule } from '../subscription/subscription-core.module'
 import { teamProviders } from './infrastructure/providers/team.providers'
 import { CREATE_TEAM } from './application/usecases/create-team.interface'
 import { CreateTeamUseCase } from './application/usecases/create-team.usecase'
@@ -44,6 +45,7 @@ import { TeamAccessService } from './application/services/team-access.service'
       },
     ]),
     WorkspaceModule,
+    SubscriptionCoreModule,
   ],
   providers: [
     ...teamProviders,

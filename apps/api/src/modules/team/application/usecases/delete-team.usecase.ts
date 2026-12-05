@@ -7,6 +7,11 @@ import { IDeleteTeamUseCase } from './delete-team.interface'
 import { DeleteTeamInput } from '../dtos'
 import { WorkspaceId, WorkspaceStatus } from '@/modules/workspace/domain'
 import { UserId } from '@/modules/user/domain'
+import { ITransactionManager, TRANSACTION_MANAGER } from '@/shared/application'
+import {
+  SUBSCRIPTION_ENTITLEMENTS,
+  type ISubscriptionEntitlementService,
+} from '@/modules/subscription/application/subscription-entitlement.port'
 import {
   IWorkspaceRepository,
   WORKSPACE_REPOSITORY,
@@ -28,7 +33,11 @@ export class DeleteTeamUseCase implements IDeleteTeamUseCase {
     private readonly workspaceRepo: IWorkspaceRepository,
     @Inject(TEAM_REPOSITORY)
     private readonly teamRepo: TeamRepository,
-    @Inject(TEAM_ACCESS_SERVICE) private readonly access: ITeamAccessService
+    @Inject(TEAM_ACCESS_SERVICE) private readonly access: ITeamAccessService,
+    @Inject(TRANSACTION_MANAGER)
+    private readonly transactionManager: ITransactionManager,
+    @Inject(SUBSCRIPTION_ENTITLEMENTS)
+    private readonly entitlements: ISubscriptionEntitlementService
   ) {}
 
   async execute(input: DeleteTeamInput): Promise<void> {
@@ -43,18 +52,26 @@ export class DeleteTeamUseCase implements IDeleteTeamUseCase {
     if (workspace.status !== WorkspaceStatus.ACTIVE)
       throw new WorkspaceNotActiveException(workspace.status)
 
-    const team = await this.teamRepo.findByWorkspaceIdAndKey({
-      workspaceId,
-      key,
-    })
+    await this.transactionManager.executeTransaction(
+      async (session) => {
+        const team = await this.teamRepo.findByWorkspaceIdAndKey(
+          { workspaceId, key },
+          { session }
+        )
 
-    if (!team) throw new TeamNotFoundException()
+        if (!team) throw new TeamNotFoundException()
 
-    // Protect team settings with current membership and leadership.
-    await this.access.assertLead(team, input.userId)
+        // Protect team settings with current membership and leadership.
+        await this.access.assertLead(team, input.userId, { session })
 
-    team.delete(userId)
+        team.delete(userId)
 
-    await this.teamRepo.save(team)
+        await this.teamRepo.save(team, { session })
+        await this.entitlements.release(workspaceId.value, 'teams', 1, {
+          session,
+        })
+      },
+      { retryTransient: true }
+    )
   }
 }

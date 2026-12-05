@@ -49,56 +49,59 @@ export class UpdateProjectUseCase implements IUpdateProjectUseCase {
     const workspaceId = WorkspaceId.create(input.workspaceId)
     const projectKey = ProjectKey.create(input.key)
 
-    const project = await this.projectRepository.findByWorkspaceIdAndKey({
-      workspaceId,
-      key: projectKey,
-    })
+    await this.transactionManager.executeTransaction(
+      async (session) => {
+        const project = await this.projectRepository.findByWorkspaceIdAndKey(
+          { workspaceId, key: projectKey },
+          { session }
+        )
 
-    if (!project) {
-      throw new ProjectNotFoundException()
-    }
+        if (!project) {
+          throw new ProjectNotFoundException()
+        }
 
-    let leadId: UserId | null | undefined
+        let leadId: UserId | null | undefined
 
-    if (input.leadId !== undefined) {
-      if (input.leadId === null) {
-        leadId = null
-      } else {
-        leadId = UserId.create(input.leadId)
+        if (input.leadId !== undefined) {
+          if (input.leadId === null) {
+            leadId = null
+          } else {
+            leadId = UserId.create(input.leadId)
 
-        const member = await this.workspaceMemberRepository.findMember({
-          workspaceId,
-          memberId: leadId,
+            const member = await this.workspaceMemberRepository.findMember({
+              workspaceId,
+              memberId: leadId,
+            })
+
+            if (!member) {
+              throw new LeadIsNotAWorkspaceMemberException()
+            }
+          }
+        }
+
+        project.update({
+          name: input.name,
+          descriptionContent: input.descriptionContent,
+          avatarUrl: input.avatarUrl,
+
+          type: input.type,
+          stage: input.stage,
+          priority: input.priority,
+          status: input.status,
+
+          leadId,
+          startDate: input.startDate,
+          targetEndDate: input.targetEndDate,
         })
 
-        if (!member) {
-          throw new LeadIsNotAWorkspaceMemberException()
-        }
-      }
-    }
-
-    await this.transactionManager.executeTransaction(async (session) => {
-      project.update({
-        name: input.name,
-        descriptionContent: input.descriptionContent,
-        avatarUrl: input.avatarUrl,
-
-        type: input.type,
-        stage: input.stage,
-        priority: input.priority,
-        status: input.status,
-
-        leadId,
-        startDate: input.startDate,
-        targetEndDate: input.targetEndDate,
-      })
-
-      await this.projectRepository.save(project, { session })
-    })
+        await this.projectRepository.save(project, { session })
+      },
+      { retryTransient: true }
+    )
 
     const result = await this.projectQueryRepository.findByWorkspaceIdAndKey({
       workspaceId,
-      key: project.key,
+      key: projectKey,
     })
 
     if (!result) {

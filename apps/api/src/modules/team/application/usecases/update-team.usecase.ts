@@ -32,6 +32,7 @@ import {
   TeamQueryRepository,
 } from '../ports/team-query-repository.port'
 import { UserId } from '@/modules/user/domain'
+import { ITransactionManager, TRANSACTION_MANAGER } from '@/shared/application'
 import { TeamKey } from '../../domain/value-objects/team-key.vo'
 
 /** Updates team details and protects leadership and status changes. */
@@ -47,7 +48,9 @@ export class UpdateTeamUseCase implements IUpdateTeamUseCase {
     private readonly teamRepository: TeamRepository,
     @Inject(TEAM_QUERY_REPOSITORY)
     private readonly teamQueryRepository: TeamQueryRepository,
-    @Inject(TEAM_ACCESS_SERVICE) private readonly access: ITeamAccessService
+    @Inject(TEAM_ACCESS_SERVICE) private readonly access: ITeamAccessService,
+    @Inject(TRANSACTION_MANAGER)
+    private readonly transactionManager: ITransactionManager
   ) {}
 
   async execute(input: UpdateTeamInput): Promise<UpdateTeamOutput> {
@@ -62,62 +65,70 @@ export class UpdateTeamUseCase implements IUpdateTeamUseCase {
     if (workspace.status !== WorkspaceStatus.ACTIVE)
       throw new WorkspaceNotActiveException(workspace.status)
 
-    const team = await this.teamRepository.findByWorkspaceIdAndKey({
-      workspaceId,
-      key,
-    })
+    await this.transactionManager.executeTransaction(
+      async (session) => {
+        const team = await this.teamRepository.findByWorkspaceIdAndKey(
+          { workspaceId, key },
+          { session }
+        )
 
-    if (!team) throw new TeamNotFoundException()
+        if (!team) throw new TeamNotFoundException()
 
-    // Protect team settings with current membership and leadership.
-    if (
-      (input.leadId !== undefined &&
-        input.leadId !== (team.leadId?.value ?? null)) ||
-      (input.status !== undefined && input.status !== team.status)
-    )
-      await this.access.assertLead(team, input.actorId)
-    else await this.access.assertMember(team, input.actorId)
+        // Protect team settings with current membership and leadership.
+        if (
+          (input.leadId !== undefined &&
+            input.leadId !== (team.leadId?.value ?? null)) ||
+          (input.status !== undefined && input.status !== team.status)
+        )
+          await this.access.assertLead(team, input.actorId, { session })
+        else await this.access.assertMember(team, input.actorId, { session })
 
-    if (input.name) {
-      const teamWithSameName =
-        await this.teamRepository.findByWorkspaceIdAndName({
-          workspaceId,
+        if (input.name) {
+          const teamWithSameName =
+            await this.teamRepository.findByWorkspaceIdAndName(
+              {
+                workspaceId,
+                name: input.name,
+              },
+              { session }
+            )
+
+          if (teamWithSameName && !team.id.equals(teamWithSameName.id))
+            throw new TeamAlreadyExistsException(input.name)
+        }
+
+        if (input.leadId) {
+          // A new lead must already be an active member of the owning team.
+          await this.access.assertMember(team, input.leadId, { session })
+          const leadId = UserId.create(input.leadId)
+
+          const member = await this.workspaceMemberRepository.findMember({
+            workspaceId,
+            memberId: leadId,
+          })
+
+          if (!member) throw new TeamLeadNotWorkspaceMemberException()
+
+          if (member.status !== WorkspaceMemberStatus.ACTIVE)
+            throw new TeamLeadNotActiveWorkspaceMemberException()
+        }
+
+        team.updateTeam({
           name: input.name,
+          description: input.description,
+          avatarUrl: input.avatarUrl,
+          leadId: input.leadId,
+          status: input.status,
         })
 
-      if (teamWithSameName && !team.id.equals(teamWithSameName.id))
-        throw new TeamAlreadyExistsException(input.name)
-    }
-
-    if (input.leadId) {
-      // A new lead must already be an active member of the owning team.
-      await this.access.assertMember(team, input.leadId)
-      const leadId = UserId.create(input.leadId)
-
-      const member = await this.workspaceMemberRepository.findMember({
-        workspaceId,
-        memberId: leadId,
-      })
-
-      if (!member) throw new TeamLeadNotWorkspaceMemberException()
-
-      if (member.status !== WorkspaceMemberStatus.ACTIVE)
-        throw new TeamLeadNotActiveWorkspaceMemberException()
-    }
-
-    team.updateTeam({
-      name: input.name,
-      description: input.description,
-      avatarUrl: input.avatarUrl,
-      leadId: input.leadId,
-      status: input.status,
-    })
-
-    await this.teamRepository.save(team)
+        await this.teamRepository.save(team, { session })
+      },
+      { retryTransient: true }
+    )
 
     const result = await this.teamQueryRepository.findByWorkspaceIdAndKey({
       workspaceId,
-      key: team.key,
+      key,
     })
 
     return {
