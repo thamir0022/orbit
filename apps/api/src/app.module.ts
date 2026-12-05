@@ -13,6 +13,7 @@ import { SharedModule } from './shared/shared.module'
 import { SecurityModule } from './shared/infrastructure/security/security.module'
 import { AuthorizationModule } from './modules/authorization/authorization.module'
 import { PlatformAdminModule } from './modules/platform-admin/platform-admin.module'
+import { SubscriptionModule } from './modules/subscription/subscription.module'
 import { ProjectModule } from './modules/project/project.module'
 import { createObserveModule } from '@nestjs/observe'
 import { TeamModule } from './modules/team/team.module'
@@ -48,6 +49,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule()
     MailModule,
     WorkspaceModule,
     PlatformAdminModule,
+    SubscriptionModule,
     ProjectModule,
     TeamModule,
     SprintModule,

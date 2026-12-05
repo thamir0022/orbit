@@ -4,6 +4,8 @@ import { UserRole } from '../../domain/entities/user-role.entity'
 import { UserRoleId } from '../../domain/value-objects/user-role-id.vo'
 import { UserId } from '@/modules/user/domain'
 import { RoleId } from '../../domain/value-objects/role-id.vo'
+import type { RoleScope } from '../../domain/enums/role-scope.enum'
+import type { RoleStatus } from '../../domain/enums/role-status.enum'
 
 export interface JoinedUserRoleResult {
   id: string
@@ -12,8 +14,8 @@ export interface JoinedUserRoleResult {
   roleDetails: {
     id: string
     name: string
-    scope: string
-    status: string
+    scope: RoleScope
+    status: RoleStatus
     isPredefined: boolean
   }
 }
