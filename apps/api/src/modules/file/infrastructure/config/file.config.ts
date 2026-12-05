@@ -44,11 +44,6 @@ export function createFileConfig(config: ConfigService): IFileConfig {
     storageLocationId: text(config, 'FILE_STORAGE_LOCATION_ID', 'primary'),
     s3Endpoint: endpoint,
     s3ForcePathStyle: config.get<string>('FILE_S3_FORCE_PATH_STYLE') === 'true',
-    workspaceQuotaBytes: positive(
-      config,
-      'FILE_WORKSPACE_QUOTA_BYTES',
-      10 * 1024 ** 3
-    ),
     userQuotaBytes: positive(config, 'FILE_USER_QUOTA_BYTES', 200 * 1024 ** 2),
     uploadExpiresInSeconds: positive(config, 'FILE_UPLOAD_TTL_SECONDS', 300),
     accessExpiresInSeconds: positive(config, 'FILE_ACCESS_TTL_SECONDS', 60),

@@ -96,12 +96,7 @@ import { FileAttachmentController } from './presentation/http/controllers/file-a
     // Upload policy
     {
       provide: FILE_UPLOAD_POLICY,
-      inject: [FILE_CONFIG],
-      useFactory: (config: IFileConfig) =>
-        new DefaultFileUploadPolicy(
-          config.workspaceQuotaBytes,
-          config.userQuotaBytes
-        ),
+      useClass: DefaultFileUploadPolicy,
     },
 
     // File inspection

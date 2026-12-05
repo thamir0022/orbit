@@ -5,7 +5,6 @@ export interface IFileConfig {
   readonly storageLocationId: string
   readonly s3Endpoint?: string
   readonly s3ForcePathStyle: boolean
-  readonly workspaceQuotaBytes: number
   readonly userQuotaBytes: number
   readonly uploadExpiresInSeconds: number
   readonly accessExpiresInSeconds: number

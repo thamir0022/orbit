@@ -64,12 +64,16 @@ describe('Deleted file cleanup', () => {
       findByScope: jest.fn().mockResolvedValue({ entity: usage, revision: 2 }),
       update: jest.fn(),
     }
+    const entitlements = { release: jest.fn() }
+    const transaction = { session: {} }
     const work: FileUnitOfWork = {
       execute: (callback) =>
         callback({
           files,
           attachments,
           usage: usageRepo,
+          entitlements,
+          transaction,
         } as unknown as FileRepositorySet),
     }
     const storage = { delete: jest.fn().mockResolvedValue(undefined) }
@@ -79,7 +83,17 @@ describe('Deleted file cleanup', () => {
       work,
       storage as unknown as ObjectStoragePort
     )
-    return { file, usage, files, attachments, usageRepo, storage, cleanup }
+    return {
+      file,
+      usage,
+      files,
+      attachments,
+      usageRepo,
+      storage,
+      cleanup,
+      entitlements,
+      transaction,
+    }
   }
 
   it('waits for the retention period', async () => {
@@ -97,7 +111,15 @@ describe('Deleted file cleanup', () => {
   })
 
   it('deletes the exact stored version and releases quota only once', async () => {
-    const { cleanup, storage, file, usage, usageRepo } = setup()
+    const {
+      cleanup,
+      storage,
+      file,
+      usage,
+      usageRepo,
+      entitlements,
+      transaction,
+    } = setup()
     await expect(cleanup.execute()).resolves.toBe(1)
     expect(storage.delete).toHaveBeenCalledWith(file.storageObject, {
       permanent: true,
@@ -107,6 +129,13 @@ describe('Deleted file cleanup', () => {
     await expect(cleanup.execute()).resolves.toBe(0)
     expect(storage.delete).toHaveBeenCalledTimes(1)
     expect(usageRepo.update).toHaveBeenCalledTimes(1)
+    expect(entitlements.release).toHaveBeenCalledTimes(1)
+    expect(entitlements.release).toHaveBeenCalledWith(
+      file.scope.id,
+      'storageBytes',
+      5,
+      transaction
+    )
   })
 
   it('keeps quota and the tombstone retryable after a provider failure', async () => {

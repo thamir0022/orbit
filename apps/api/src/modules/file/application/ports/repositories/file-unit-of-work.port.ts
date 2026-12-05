@@ -1,3 +1,5 @@
+import type { ISubscriptionEntitlementService } from '@/modules/subscription/application/subscription-entitlement.port'
+import type { ITransactionOptions } from '@/shared/application'
 import { AttachmentRepository } from './attachment-repository.port'
 import { FileRepository } from './file-repository.port'
 import { StorageUsageRepository } from './storage-usage-repository.port'
@@ -9,6 +11,8 @@ export interface FileRepositorySet {
   readonly attachments: AttachmentRepository
   readonly uploads: UploadSessionRepository
   readonly usage: StorageUsageRepository
+  readonly entitlements: ISubscriptionEntitlementService
+  readonly transaction: Required<ITransactionOptions>
 }
 
 /** Transaction lifecycle abstraction; callers must not perform network I/O in callback. */

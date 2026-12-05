@@ -14,7 +14,6 @@ export enum FileUploadPurpose {
 export interface ResolvedUploadPolicy {
   readonly mediaType: FileMediaType
   readonly maxFileBytes: number
-  readonly quotaBytes: number
 }
 
 /** Resolve a server-owned policy using validated upload intent. */

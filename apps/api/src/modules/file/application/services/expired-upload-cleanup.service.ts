@@ -7,6 +7,7 @@ import { FILE_UNIT_OF_WORK } from '@/modules/file/application/ports/repositories
 import { OBJECT_STORAGE } from '@/modules/file/application/ports/object-storage.port'
 import { UPLOAD_SESSION_REPOSITORY } from '@/modules/file/application/ports/repositories/upload-session-repository.port'
 import { retryRepositoryConflict } from './repository-conflict-retry'
+import { releaseFileReservation } from './release-file-reservation'
 
 /** Releases reservations from abandoned upload grants and marks expired sessions atomically. */
 @Injectable()
@@ -35,14 +36,10 @@ export class ExpiredUploadCleanup {
             return false
           const file = await repos.files.findById(latestSession.entity.fileId)
           if (!file) throw new Error('Expired upload references a missing file')
-          const usage = await repos.usage.findByScope(file.entity.scope)
-          if (!usage)
-            throw new Error('Expired upload has no matching quota reservation')
           if (file.entity.status === FileStatus.PENDING_UPLOAD) {
+            await releaseFileReservation(repos, file.entity)
             file.entity.reject('Upload session expired')
-            usage.entity.releaseReservation(latestSession.entity.expectedSize)
             await repos.files.update(file.entity, file.revision)
-            await repos.usage.update(usage.entity, usage.revision)
           }
           latestSession.entity.expire(now)
           await repos.uploads.update(

@@ -8,6 +8,7 @@ import {
   File,
   FileMimeType,
   FileScope,
+  FileScopeType,
   FileSize,
   StorageUsage,
   UploadSession,
@@ -35,6 +36,7 @@ import { STORAGE_OBJECT_KEY_FACTORY } from '@/modules/file/application/ports/sto
 import { FILE_AUTHORIZATION } from '@/modules/file/application/ports/file-authorization.port'
 import { FILE_UPLOAD_POLICY } from '@/modules/file/application/ports/file-upload-policy.port'
 import { retryRepositoryConflict } from '../../services/repository-conflict-retry'
+import { abortPendingUpload } from '../../services/abort-pending-upload'
 
 /** Request for a single-object direct upload. Workspace identity comes from the authenticated principal. */
 export interface InitiateUploadInput {
@@ -82,7 +84,7 @@ export class InitiateUpload {
         : FileScope.workspace(input.actor.workspaceId!)
     const mimeType = FileMimeType.create(input.mimeType)
     const size = FileSize.create(input.sizeBytes)
-    const limits = this.policy.resolve({
+    this.policy.resolve({
       scope,
       purpose: input.purpose,
       originalName: input.originalName,
@@ -113,18 +115,25 @@ export class InitiateUpload {
         Date.now() + this.config.uploadExpiresInSeconds * 1000 + 60_000
       ),
     })
-    // External signing happens before the transaction. Uncommitted grants can only write to private staging.
-    const grant = await this.storage.createSingleUpload({
-      object: staging,
-      contentType: mimeType.value,
-      sizeBytes: size.bytes,
-      expiresInSeconds: this.config.uploadExpiresInSeconds,
-    })
     await retryRepositoryConflict(() =>
       this.unitOfWork.execute(async (repos) => {
+        const workspace = scope.type === FileScopeType.WORKSPACE
+        if (workspace) {
+          await repos.entitlements.consume(
+            scope.id,
+            'reservedStorageBytes',
+            size.bytes,
+            repos.transaction
+          )
+        }
         const usageSnapshot = await repos.usage.findByScope(scope)
         const usage = usageSnapshot?.entity ?? StorageUsage.create(scope)
-        usage.reserve(size, FileSize.create(limits.quotaBytes))
+        usage.reserve(
+          size,
+          FileSize.create(
+            workspace ? Number.MAX_SAFE_INTEGER : this.config.userQuotaBytes
+          )
+        )
         if (usageSnapshot)
           await repos.usage.update(usage, usageSnapshot.revision)
         else await repos.usage.insert(usage)
@@ -132,6 +141,30 @@ export class InitiateUpload {
         await repos.uploads.insert(session)
       })
     )
+
+    let grant: BrowserUploadGrant
+    try {
+      grant = await this.storage.createSingleUpload({
+        object: staging,
+        contentType: mimeType.value,
+        sizeBytes: size.bytes,
+        expiresInSeconds: this.config.uploadExpiresInSeconds,
+      })
+      if (grant.expiresAt > session.expiresAt) {
+        throw new FileApplicationError(
+          FileApplicationErrorCode.EXPIRED_UPLOAD,
+          'The upload grant would outlive its storage reservation. Retry the upload.'
+        )
+      }
+    } catch (error) {
+      // If signing or compensation is interrupted, the persisted session remains eligible for expiry cleanup.
+      await abortPendingUpload(
+        this.unitOfWork,
+        session.id,
+        'Could not authorize the upload'
+      )
+      throw error
+    }
 
     return {
       fileId: file.id.value,

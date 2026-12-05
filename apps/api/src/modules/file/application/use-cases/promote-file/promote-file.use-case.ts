@@ -1,10 +1,12 @@
 import { Inject, Injectable } from '@nestjs/common'
 import {
+  type File,
   FileId,
   FileScanStatus,
+  FileScopeType,
   FileSize,
   FileStatus,
-  type StorageObjectRef,
+  StorageObjectRef,
 } from '@/modules/file/domain'
 import {
   FileApplicationError,
@@ -21,6 +23,7 @@ import {
 import {
   OBJECT_STORAGE,
   type ObjectStoragePort,
+  type StoredObjectInfo,
 } from '../../ports/object-storage.port'
 import {
   STORAGE_OBJECT_KEY_FACTORY,
@@ -44,6 +47,32 @@ export class PromoteFile {
     @Inject(STORAGE_OBJECT_KEY_FACTORY)
     private readonly keys: StorageObjectKeyFactoryPort
   ) {}
+
+  /** Resume an interrupted database commit from the private immutable copy. */
+  async recover(file: File): Promise<boolean> {
+    if (
+      file.status !== FileStatus.PROCESSING ||
+      file.scanStatus !== FileScanStatus.CLEAN ||
+      !file.checksum ||
+      !file.size
+    )
+      return false
+    const destination = this.keys.permanent(file.scope, file.id)
+    const remote = await this.storage.inspect(destination)
+    if (!remote) return false
+    await this.commitVerifiedCopy(
+      file.id,
+      file.checksum.sha256,
+      file.size,
+      StorageObjectRef.create({
+        locationId: destination.locationId,
+        key: destination.key,
+        versionId: remote.versionId,
+      }),
+      remote
+    )
+    return true
+  }
 
   async execute(input: {
     fileId: string
@@ -102,12 +131,27 @@ export class PromoteFile {
       sizeBytes: file.size.bytes,
     })
 
-    const remote = await this.storage.inspect(promoted)
+    await this.commitVerifiedCopy(
+      id,
+      input.sha256,
+      file.size,
+      promoted,
+      await this.storage.inspect(promoted)
+    )
+    // Keep staging until lifecycle cleanup for safe concurrent verification.
+  }
 
+  private async commitVerifiedCopy(
+    id: FileId,
+    sha256: string,
+    size: FileSize,
+    promoted: StorageObjectRef,
+    remote: StoredObjectInfo | null
+  ): Promise<void> {
     if (
       !remote ||
-      remote.sizeBytes !== file.size.bytes ||
-      remote.sha256 !== input.sha256
+      remote.sizeBytes !== size.bytes ||
+      remote.sha256 !== sha256
     ) {
       throw new FileApplicationError(
         FileApplicationErrorCode.FILE_UNAVAILABLE,
@@ -118,12 +162,13 @@ export class PromoteFile {
     await retryRepositoryConflict(() =>
       this.unitOfWork.execute(async (repos) => {
         const latest = await repos.files.findById(id)
+        if (latest?.entity.status === FileStatus.READY) return
 
         if (
           !latest ||
           latest.entity.status !== FileStatus.PROCESSING ||
           latest.entity.scanStatus !== FileScanStatus.CLEAN ||
-          latest.entity.checksum?.sha256 !== input.sha256
+          latest.entity.checksum?.sha256 !== sha256
         ) {
           throw new FileApplicationError(
             FileApplicationErrorCode.CONFLICT,
@@ -144,6 +189,14 @@ export class PromoteFile {
           latest.entity.expectedSize,
           FileSize.create(remote.sizeBytes)
         )
+        if (latest.entity.scope.type === FileScopeType.WORKSPACE) {
+          await repos.entitlements.commitStorage(
+            latest.entity.scope.id,
+            latest.entity.expectedSize.bytes,
+            remote.sizeBytes,
+            repos.transaction
+          )
+        }
 
         latest.entity.markReady(promoted)
 
@@ -152,7 +205,5 @@ export class PromoteFile {
         await repos.files.update(latest.entity, latest.revision)
       })
     )
-
-    // Keep staging until lifecycle cleanup for safe concurrent verification.
   }
 }

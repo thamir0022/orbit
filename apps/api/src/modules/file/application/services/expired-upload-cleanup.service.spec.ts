@@ -52,6 +52,8 @@ describe('Expired upload cleanup', () => {
       update: jest.fn(),
     }
     const repos = {
+      entitlements: { release: jest.fn() },
+      transaction: { session: {} },
       uploads,
       files: {
         findById: jest.fn().mockResolvedValue({ entity: file, revision: 0 }),
@@ -73,7 +75,7 @@ describe('Expired upload cleanup', () => {
       unitOfWork,
       storage as unknown as ObjectStoragePort
     )
-    return { cleanup, storage, file, session, usage, uploads }
+    return { cleanup, storage, file, session, usage, uploads, repos }
   }
 
   it('keeps staging bytes and quota when completion won the race', async () => {
@@ -87,11 +89,19 @@ describe('Expired upload cleanup', () => {
   })
 
   it('expires abandoned sessions and releases their reservation', async () => {
-    const { cleanup, storage, file, session, usage } = setup(false)
+    const { cleanup, storage, file, session, usage, repos } = setup(false)
     await expect(cleanup.execute()).resolves.toBe(1)
     expect(storage.delete).toHaveBeenCalledWith(session.stagingObject)
     expect(session.status).toBe(UploadSessionStatus.EXPIRED)
     expect(file.status).toBe(FileStatus.REJECTED)
     expect(usage.reservedBytes).toBe(0)
+    await expect(cleanup.execute()).resolves.toBe(0)
+    expect(repos.entitlements.release).toHaveBeenCalledTimes(1)
+    expect(repos.entitlements.release).toHaveBeenCalledWith(
+      file.scope.id,
+      'reservedStorageBytes',
+      5,
+      repos.transaction
+    )
   })
 })

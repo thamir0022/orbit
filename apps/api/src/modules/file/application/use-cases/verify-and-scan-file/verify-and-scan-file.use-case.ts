@@ -28,6 +28,7 @@ import { UPLOAD_SESSION_REPOSITORY } from '@/modules/file/application/ports/repo
 import { FILE_SECURITY_SCANNER } from '@/modules/file/application/ports/file-security-scanner.port'
 import { FILE_CONTENT_INSPECTOR } from '@/modules/file/application/ports/file-content-inspector.port'
 import { retryRepositoryConflict } from '../../services/repository-conflict-retry'
+import { releaseFileReservation } from '../../services/release-file-reservation'
 import { PromoteFile } from '../promote-file/promote-file.use-case'
 
 /** Internal worker use case: validate, hash, scan, persist verified state, then conditionally promote. */
@@ -83,6 +84,11 @@ export class VerifyAndScanFile {
         'Upload has not completed'
       )
     }
+    if (
+      file.status === FileStatus.PROCESSING &&
+      (await this.promote.recover(file))
+    )
+      return
     const staging = sessionRecord.entity.stagingObject
     const before = await this.storage.inspect(staging)
     if (
@@ -201,15 +207,8 @@ export class VerifyAndScanFile {
           ].includes(snapshot.entity.status)
         )
           return
-        const usage = await repos.usage.findByScope(snapshot.entity.scope)
-        if (!usage)
-          throw new FileApplicationError(
-            FileApplicationErrorCode.CONFLICT,
-            'Storage reservation not found'
-          )
-        usage.entity.releaseReservation(snapshot.entity.expectedSize)
+        await releaseFileReservation(repos, snapshot.entity)
         snapshot.entity.reject(reason, infected)
-        await repos.usage.update(usage.entity, usage.revision)
         await repos.files.update(snapshot.entity, snapshot.revision)
       })
     )

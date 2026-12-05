@@ -1,5 +1,5 @@
 import { Inject, Injectable, Logger } from '@nestjs/common'
-import { FileStatus } from '@/modules/file/domain'
+import { FileScopeType, FileStatus } from '@/modules/file/domain'
 import {
   FILE_REPOSITORY,
   type FileRepository,
@@ -67,6 +67,14 @@ export class DeletedFileCleanup {
             if (!usage)
               throw new Error('File disposal has no storage usage record')
             usage.entity.releaseUsed(current.entity.size)
+            if (current.entity.scope.type === FileScopeType.WORKSPACE) {
+              await repos.entitlements.release(
+                current.entity.scope.id,
+                'storageBytes',
+                current.entity.size.bytes,
+                repos.transaction
+              )
+            }
             current.entity.markPurged()
             await repos.usage.update(usage.entity, usage.revision)
             await repos.files.update(current.entity, current.revision)

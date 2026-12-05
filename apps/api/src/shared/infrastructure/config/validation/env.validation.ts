@@ -227,11 +227,6 @@ export class EnvironmentVariables {
   @IsDefined()
   @IsNumber()
   @IsNotEmpty()
-  FILE_WORKSPACE_QUOTA_BYTES!: number
-
-  @IsDefined()
-  @IsNumber()
-  @IsNotEmpty()
   FILE_USER_QUOTA_BYTES!: number
 
   @IsDefined()

@@ -184,10 +184,6 @@ export class AppConfigService
     return this.configService.get('FILE_S3_FORCE_PATH_STYLE')
   }
 
-  get workspaceQuotaBytes(): number {
-    return this.configService.get('FILE_WORKSPACE_QUOTA_BYTES')
-  }
-
   get userQuotaBytes(): number {
     return this.configService.get('FILE_USER_QUOTA_BYTES')
   }

@@ -76,21 +76,6 @@ const ALLOWED_MIME_TYPES: Readonly<
 
 /** Server-controlled upload policy; extend via configuration without trusting user-declared limits. */
 export class DefaultFileUploadPolicy implements FileUploadPolicyPort {
-  constructor(
-    private readonly workspaceQuotaBytes = 10 * 1024 * MIB,
-    private readonly userQuotaBytes = 200 * MIB
-  ) {
-    if (
-      ![workspaceQuotaBytes, userQuotaBytes].every(
-        (n) => Number.isSafeInteger(n) && n > 0
-      )
-    ) {
-      throw new Error(
-        'Storage quota configuration must contain positive safe integers'
-      )
-    }
-  }
-
   resolve(input: {
     scope: FileScope
     purpose: FileUploadPurpose
@@ -153,10 +138,6 @@ export class DefaultFileUploadPolicy implements FileUploadPolicyPort {
     return {
       mediaType: rule.media,
       maxFileBytes: limit,
-      quotaBytes:
-        input.scope.type === FileScopeType.USER
-          ? this.userQuotaBytes
-          : this.workspaceQuotaBytes,
     }
   }
 }

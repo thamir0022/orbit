@@ -26,6 +26,7 @@ import type { FileRepository } from '../../ports/repositories/file-repository.po
 import { FILE_AUTHORIZATION } from '@/modules/file/application/ports/file-authorization.port'
 import { FILE_PROCESSING_DISPATCH } from '@/modules/file/application/ports/file-processing-dispatch.port'
 import { retryRepositoryConflict } from '../../services/repository-conflict-retry'
+import { abortPendingUpload } from '../../services/abort-pending-upload'
 
 /** Confirms uploaded bytes exist but does not trust content type or mark the file ready. */
 @Injectable()
@@ -103,11 +104,12 @@ export class CompleteUpload {
       return { fileId: session.fileId.value, status: 'processing' }
     }
     const stored = await this.storage.inspect(session.stagingObject)
-    if (
-      !stored ||
-      stored.sizeBytes !== session.expectedSize.bytes ||
-      !stored.etag
-    ) {
+    if (stored && stored.sizeBytes !== session.expectedSize.bytes) {
+      const reason = 'Uploaded object has an incorrect size'
+      await abortPendingUpload(this.unitOfWork, id, reason)
+      throw new FileApplicationError(FileApplicationErrorCode.CONFLICT, reason)
+    }
+    if (!stored || !stored.etag) {
       throw new FileApplicationError(
         FileApplicationErrorCode.CONFLICT,
         'Uploaded object is missing or has an incorrect size'

@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common'
 import { ConfigModule, ConfigService } from '@nestjs/config'
+import { SubscriptionCoreModule } from '@/modules/subscription/subscription-core.module'
 import { MongooseModule } from '@nestjs/mongoose'
 import {
   FILE_CONFIG,
@@ -42,6 +43,7 @@ import { FileProcessingRecoveryQuery } from './processing/file-processing-recove
 @Module({
   imports: [
     ConfigModule,
+    SubscriptionCoreModule,
     MongooseModule.forFeature([
       { name: FileMongoModel.name, schema: FileSchema },
       { name: AttachmentMongoModel.name, schema: AttachmentSchema },
