@@ -1,81 +1,33 @@
-import { ErrorManager } from "@/error";
+import { showRequestError } from "@/error";
+import { endAdminSession } from "@/lib/http/http.client";
 import { ApiError } from "@orbit/http-client";
 import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query";
 
 export const queryClient = new QueryClient({
   queryCache: new QueryCache({
-    onError(error) {
-      ErrorManager.handle(error);
+    onError: (error, query) => {
+      if (error instanceof ApiError && error.statusCode === 401)
+        endAdminSession();
+      else if (!query.meta?.handlesError) showRequestError(error);
     },
   }),
-
   mutationCache: new MutationCache({
-    onError(error) {
-      ErrorManager.handle(error);
+    onError: (error, _variables, _result, mutation) => {
+      if (mutation.meta?.handlesError) return;
+      if (error instanceof ApiError && error.statusCode === 401)
+        endAdminSession();
+      else showRequestError(error);
     },
   }),
-
   defaultOptions: {
     queries: {
-      /**
-       * Data is considered fresh for 5 minutes.
-       */
-      staleTime: 1000 * 60 * 5,
-
-      /**
-       * Keep inactive queries for 10 minutes.
-       */
-      gcTime: 1000 * 60 * 10,
-
-      /**
-       * Retry transient failures.
-       *
-       * Don't retry server errors.
-       */
-      retry(failureCount, error: unknown) {
-        if (error instanceof ApiError && error.isServerError) {
-          return false;
-        }
-
-        return failureCount < 2;
-      },
-
-      /**
-       * If user comes back online,
-       * refetch stale queries.
-       */
-      refetchOnReconnect: true,
-
-      /**
-       * Only refetch stale queries when
-       * window regains focus.
-       */
-      refetchOnWindowFocus: true,
-
-      /**
-       * Refetch stale queries after mount.
-       */
-      refetchOnMount: true,
+      staleTime: 5 * 60_000,
+      gcTime: 10 * 60_000,
+      retry: (attempt, error) =>
+        attempt < 2 &&
+        error instanceof ApiError &&
+        (error.type === "NETWORK" || error.type === "TIMEOUT"),
     },
-
-    mutations: {
-      retry: false,
-    },
+    mutations: { retry: false },
   },
 });
-
-// for better error (not many toast show in dashboard page) IN Future after tested current approach
-
-// useQuery({
-//   queryKey: ['projects'],
-//   queryFn,
-//   meta: {
-//     showGlobalError: true,
-//   },
-// })
-
-// onError(error, query) {
-//   if (query.meta?.showGlobalError) {
-//     ErrorManager.handle(error)
-//   }
-// }
