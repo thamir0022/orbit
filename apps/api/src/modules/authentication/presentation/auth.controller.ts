@@ -207,6 +207,12 @@ export class AuthController {
         clientInfo: { ipAddress, userAgent },
       })
 
+    // A new login must not inherit the access cookie from a previous session.
+    res.clearCookie('access_token', {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: this._config.isProduction,
+    })
     res.cookie('refresh_token', refreshToken, {
       httpOnly: true,
       sameSite: 'lax',
