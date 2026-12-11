@@ -38,6 +38,7 @@ export function DeleteTeamButton({
   const queryClient = useQueryClient()
   const [error, setError] = useState<string | null>(null)
   const deletion = useMutation({
+    meta: { handlesError: true },
     mutationFn: () => httpClient.delete(API_ROUTES.TEAMS.BY_KEY(teamKey)),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: teamKeys.all })

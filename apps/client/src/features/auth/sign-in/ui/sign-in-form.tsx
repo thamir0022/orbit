@@ -3,7 +3,7 @@
 import * as React from 'react'
 import { AnimatePresence } from 'motion/react'
 
-import { FieldGroup } from '@/shared/ui/field'
+import { FieldError, FieldGroup } from '@/shared/ui/field'
 import { SlideWrapper } from '@/shared/ui/slide-wrapper'
 import OrbitLogo from '@/shared/ui/orbit-logo'
 
@@ -70,6 +70,9 @@ export function SignInForm() {
               )}
             </AnimatePresence>
           </div>
+          {form.formState.errors.root && (
+            <FieldError errors={[form.formState.errors.root]} />
+          )}
         </FieldGroup>
       </form>
 

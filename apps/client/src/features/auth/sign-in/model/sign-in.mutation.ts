@@ -8,6 +8,7 @@ import type { SignInFormData } from './sign-in.schema'
 
 export function useSignInMutation() {
   return useMutation({
+    meta: { handlesError: true },
     mutationFn: (data: SignInFormData) => signInApi(data),
 
     onSuccess: (res) => {

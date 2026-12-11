@@ -37,11 +37,13 @@ export function useCommentMutations(
   }
 
   const create = useMutation({
+    meta: { handlesError: true },
     mutationFn: (input: CreateCommentInput) => createComment(input),
     onSuccess: invalidate,
   })
 
   const update = useMutation({
+    meta: { handlesError: true },
     mutationFn: (input: UpdateCommentInput) => updateComment(input),
     onSuccess: async () => {
       await invalidate()
@@ -50,6 +52,7 @@ export function useCommentMutations(
   })
 
   const remove = useMutation({
+    meta: { handlesError: true },
     mutationFn: (commentId: string) => deleteComment(commentId),
     onSuccess: async () => {
       await invalidate()

@@ -31,14 +31,16 @@ export async function renameAttachment(
   attachment: FileAttachment,
   displayName: string
 ): Promise<void> {
-  await httpClient.patch(
+  await httpClient.noContent(
+    'PATCH',
     `/files/attachments/${encodeURIComponent(attachment.id)}`,
     { displayName, revision: attachment.revision }
   )
 }
 
 export async function deleteAttachment(attachmentId: string): Promise<void> {
-  await httpClient.delete(
+  await httpClient.noContent(
+    'DELETE',
     `/files/attachments/${encodeURIComponent(attachmentId)}`
   )
 }
@@ -48,7 +50,7 @@ export async function reorderAttachments(
   targetId: string,
   attachments: readonly FileAttachment[]
 ): Promise<void> {
-  await httpClient.patch('/files/attachments/order', {
+  await httpClient.noContent('PATCH', '/files/attachments/order', {
     targetType,
     targetId,
     items: attachments.map(({ id, revision }) => ({ id, revision })),

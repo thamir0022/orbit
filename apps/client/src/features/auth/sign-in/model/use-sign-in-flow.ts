@@ -3,6 +3,7 @@
 import * as React from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
+import { toApiError } from '@orbit/http-client'
 import { useRouter, useSearchParams } from 'next/navigation'
 
 import { SignInFormData, signInSchema } from '../model/sign-in.schema'
@@ -52,7 +53,13 @@ export function useSignInFlow() {
 
     const data = form.getValues()
 
+    form.clearErrors('root')
     signIn(data, {
+      onError: (cause) => {
+        const error = toApiError(cause)
+        if (error.type !== 'CANCELED')
+          form.setError('root', { message: error.message })
+      },
       onSuccess: (res) => {
         if (!res.success) {
           return
@@ -88,6 +95,7 @@ export function useSignInFlow() {
   }
 
   const goBack = () => {
+    form.clearErrors('root')
     setDirection(-1)
     setStep('email')
   }

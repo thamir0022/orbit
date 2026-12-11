@@ -9,10 +9,12 @@ interface BaseResponse {
 export interface ApiSuccess<T> extends BaseResponse {
   success: true;
   data: T;
+  error: null;
 }
 
 export interface ApiFailure extends BaseResponse {
   success: false;
+  data: null;
   error: {
     code: string;
     message: string;
@@ -20,5 +22,4 @@ export interface ApiFailure extends BaseResponse {
   };
 }
 
-// The discriminated union
 export type ApiResponse<T = null> = ApiSuccess<T> | ApiFailure;
