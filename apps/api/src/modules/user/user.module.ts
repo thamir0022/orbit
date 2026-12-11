@@ -31,6 +31,6 @@ import { EditUserProfileUseCase } from './application/usecases/edit-user-profile
     { provide: EDIT_USER_PROFILE_USECASE, useClass: EditUserProfileUseCase },
     { provide: GET_ALL_USERS, useClass: GetAllUsersUseCase },
   ],
-  exports: [USER_REPOSITORY],
+  exports: [USER_REPOSITORY, GET_CURRENT_USER],
 })
 export class UserModule {}
