@@ -10,24 +10,31 @@ import {
   AlertDialogAction,
 } from "@orbit/ui/components/alert-dialog";
 
-import { useErrorDialogStore } from "./error-dialog.store";
+import {
+  useErrorDialog,
+  useErrorDialogActions,
+} from "@/app/store/error-dialog.store";
 
 export function ErrorDialog() {
-  const { open, title, message, close } = useErrorDialogStore();
-
-  console.log("ERROR DIALOG", open, title, message);
+  const dialog = useErrorDialog();
+  const { closeErrorDialog } = useErrorDialogActions();
 
   return (
-    <AlertDialog open={open}>
+    <AlertDialog
+      open={dialog !== null}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen) closeErrorDialog();
+      }}
+    >
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>{title}</AlertDialogTitle>
+          <AlertDialogTitle>{dialog?.title}</AlertDialogTitle>
 
-          <AlertDialogDescription>{message}</AlertDialogDescription>
+          <AlertDialogDescription>{dialog?.message}</AlertDialogDescription>
         </AlertDialogHeader>
 
         <AlertDialogFooter>
-          <AlertDialogAction onClick={close}>OK</AlertDialogAction>
+          <AlertDialogAction>OK</AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
