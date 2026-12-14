@@ -66,7 +66,6 @@ import {
   IUserAgentParserService,
   USER_AGENT_PARSER,
 } from '../ports/user-agent-parser.interface'
-import { InvalidSessionException } from '../../domain/exceptions/auth.exception'
 
 export interface IAuthRedirectConfig {
   rootDomain: string
@@ -153,10 +152,7 @@ export class AuthService implements IAuthService {
   }): Promise<SessionData | undefined> {
     const userSessions = await this.getAllUserSession(userId)
 
-    if (!userSessions || !userSessions.length)
-      throw new InvalidSessionException()
-
-    return userSessions.find(({ id }) => publicId === id)
+    return userSessions?.find(({ id }) => publicId === id)
   }
 
   async extendSession(sessionId: string, newExpiresAt: Date): Promise<void> {

@@ -4,7 +4,7 @@ import { SessionData } from '../ports/session-manager.interface'
 export class SessionMapper {
   static toActiveSession(
     session: SessionData,
-    currentSessionId: string
+    currentSessionId?: string
   ): ActiveSession {
     return {
       id: session.id,

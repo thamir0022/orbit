@@ -12,6 +12,8 @@ import {
 } from '@/modules/user/application'
 import {
   AuthProvider,
+  AccountInactiveException,
+  UserStatus,
   Email,
   InvalidEmailException,
   User,
@@ -78,6 +80,8 @@ export class AuthenticateWithOAuthUseCase implements IAuthenticateWithOAuthUseCa
 
     // 2. Resolve the existing user account.
     let user = await this.userRepository.findByEmail(oauthUserEmail.value)
+    if (user && user.status !== UserStatus.ACTIVE)
+      throw new AccountInactiveException(user.status)
 
     if (user && user.authProvider !== AuthProvider.GOOGLE) {
       throw new BadRequestException(
