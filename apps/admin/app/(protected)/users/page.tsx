@@ -11,34 +11,14 @@ import {
 import { Badge } from "@orbit/ui/components/badge";
 import { Button } from "@orbit/ui/components/button";
 import { SidebarTrigger } from "@orbit/ui/components/sidebar";
-import { Skeleton } from "@orbit/ui/components/skeleton";
 import type { UserStatus } from "@/app/store/user.types";
 import { usersQuery } from "./api/users.api";
-import { UsersPagination, UsersToolbar } from "./users-controls";
+import {
+  DirectoryPagination,
+  DirectorySkeleton,
+} from "@/components/directory-controls";
+import { UsersToolbar } from "./users-controls";
 import { UsersTable } from "./users-table";
-
-/** Shows placeholder rows while the requested users page loads. */
-function UsersSkeleton() {
-  return (
-    <div
-      role="status"
-      aria-label="Loading users"
-      className="divide-y rounded-lg border"
-    >
-      {Array.from({ length: 6 }, (_, index) => (
-        <div
-          key={index}
-          aria-hidden="true"
-          className="flex items-center gap-3 p-3"
-        >
-          <Skeleton className="size-8 rounded-full" />
-          <Skeleton className="h-4 w-1/3" />
-          <Skeleton className="ml-auto h-4 w-16" />
-        </div>
-      ))}
-    </div>
-  );
-}
 
 /** Toggles one checkbox while keeping the other selected filter values. */
 function toggle<T>(values: T[], value: T) {
@@ -146,7 +126,7 @@ export default function UsersPage() {
           </AlertDescription>
         </Alert>
       ) : !data ? (
-        <UsersSkeleton />
+        <DirectorySkeleton label="Loading users" />
       ) : data.items.length ? (
         <>
           <UsersTable
@@ -154,7 +134,8 @@ export default function UsersPage() {
             sorting={sorting}
             onSortingChange={changeSorting}
           />
-          <UsersPagination
+          <DirectoryPagination
+            noun="user"
             page={data.page}
             pageSize={data.pageSize}
             total={data.total}
