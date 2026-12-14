@@ -4,10 +4,17 @@ import { PlatformAdminGuard } from '@/modules/subscription/presentation/guards/p
 import { SESSION_AUTH_KEY } from '@/shared/presentation/decorators/session-auth.decorator'
 import { IS_PUBLIC_KEY } from '@/shared/presentation/decorators/public.decorator'
 import { ListUsersQueryDto } from './list-users.query'
+import { ListWorkspacesQueryDto } from './list-workspaces.query'
 import { PlatformAdminController } from './platform-admin.controller'
 
 describe('platform admin routes', () => {
-  const reader = { metrics: jest.fn(), list: jest.fn(), listUsers: jest.fn() }
+  const reader = {
+    metrics: jest.fn(),
+    list: jest.fn(),
+    listUsers: jest.fn(),
+    userDetails: jest.fn(),
+    listWorkspaces: jest.fn(),
+  }
   it('requires an access token and the platform administrator role', () => {
     expect(
       Reflect.getMetadata(GUARDS_METADATA, PlatformAdminController)
@@ -19,6 +26,10 @@ describe('platform admin routes', () => {
       PlatformAdminController.prototype.me,
       // eslint-disable-next-line @typescript-eslint/unbound-method
       PlatformAdminController.prototype.users,
+      // eslint-disable-next-line @typescript-eslint/unbound-method
+      PlatformAdminController.prototype.userDetails,
+      // eslint-disable-next-line @typescript-eslint/unbound-method
+      PlatformAdminController.prototype.workspaces,
     ]) {
       expect(Reflect.getMetadata(SESSION_AUTH_KEY, target)).toBeUndefined()
       expect(Reflect.getMetadata(IS_PUBLIC_KEY, target)).toBeUndefined()
@@ -31,6 +42,17 @@ describe('platform admin routes', () => {
     const controller = new PlatformAdminController(getCurrentUser, reader)
     await expect(controller.me('admin')).resolves.toBe(profile)
     expect(getCurrentUser.execute).toHaveBeenCalledWith({ userId: 'admin' })
+  })
+
+  it('reports a missing directory account as not found', async () => {
+    reader.userDetails.mockResolvedValueOnce(null)
+    const controller = new PlatformAdminController(
+      { execute: jest.fn() },
+      reader
+    )
+    await expect(controller.userDetails('missing')).rejects.toMatchObject({
+      httpStatusCode: 404,
+    })
   })
 
   const pipe = new ValidationPipe({
@@ -69,5 +91,45 @@ describe('platform admin routes', () => {
     { pageSize: '100' },
   ])('rejects invalid directory query %j', async (query) => {
     await expect(pipe.transform(query, metadata)).rejects.toThrow()
+  })
+
+  const workspaceMetadata = {
+    type: 'query',
+    metatype: ListWorkspacesQueryDto,
+  } as const
+  it.each([
+    ['active', 'active'],
+    ['suspended', 'suspended'],
+    ['active,suspended', undefined],
+    ['suspended,active', undefined],
+  ])(
+    'normalizes workspace status %s and applies directory defaults',
+    async (status, expected) => {
+      const controller = new PlatformAdminController(
+        { execute: jest.fn() },
+        reader
+      )
+      const query = (await pipe.transform(
+        { status },
+        workspaceMetadata
+      )) as ListWorkspacesQueryDto
+      await controller.workspaces(query)
+      expect(reader.listWorkspaces).toHaveBeenCalledWith({
+        page: 1,
+        order: 'desc',
+        sort: 'createdAt',
+        status: expected,
+      })
+    }
+  )
+
+  it.each([
+    { page: '0' },
+    { status: 'deleted' },
+    { sort: 'email' },
+    { verified: 'false' },
+    { order: 'unknown' },
+  ])('rejects invalid workspace query %j', async (query) => {
+    await expect(pipe.transform(query, workspaceMetadata)).rejects.toThrow()
   })
 })

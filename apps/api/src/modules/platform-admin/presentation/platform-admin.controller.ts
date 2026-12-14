@@ -3,10 +3,13 @@ import {
   Get,
   Header,
   Inject,
+  Param,
+  ParseUUIDPipe,
   Query,
   UseGuards,
 } from '@nestjs/common'
 import { PlatformAdminGuard } from '@/modules/subscription/presentation/guards/platform-admin.guard'
+import { AccountNotFoundException } from '@/modules/user/domain'
 import {
   GET_CURRENT_USER,
   type IGetCurrentUserUseCase,
@@ -16,9 +19,11 @@ import {
   DASHBOARD_READER,
   type DashboardReader,
 } from '../application/dashboard-reader'
+import { selectedStatus } from './directory.query'
 import { ListUsersQueryDto } from './list-users.query'
+import { ListWorkspacesQueryDto } from './list-workspaces.query'
 
-/** Serves the platform administrator's profile and account directory. */
+/** Serves the platform administrator's profile, user directory, and workspace directory. */
 @Controller('platform-admin')
 @UseGuards(PlatformAdminGuard)
 export class PlatformAdminController {
@@ -39,12 +44,30 @@ export class PlatformAdminController {
   @Get('users')
   @Header('Cache-Control', 'private, no-store')
   users(@Query() query: ListUsersQueryDto) {
-    const { status, verified } = query
+    const { verified } = query
     return this.reader.listUsers({
       ...query,
-      status:
-        status === 'active' || status === 'suspended' ? status : undefined,
+      status: selectedStatus(query.status),
       verified: verified === undefined ? undefined : verified === 'true',
+    })
+  }
+
+  /** Returns the selected account, including suspended users visible in the directory. */
+  @Get('users/:id')
+  @Header('Cache-Control', 'private, no-store')
+  async userDetails(@Param('id', ParseUUIDPipe) id: string) {
+    const user = await this.reader.userDetails(id)
+    if (!user) throw new AccountNotFoundException()
+    return user
+  }
+
+  /** Returns a filtered page of workspaces for the platform administrator. */
+  @Get('workspaces')
+  @Header('Cache-Control', 'private, no-store')
+  workspaces(@Query() query: ListWorkspacesQueryDto) {
+    return this.reader.listWorkspaces({
+      ...query,
+      status: selectedStatus(query.status),
     })
   }
 }
