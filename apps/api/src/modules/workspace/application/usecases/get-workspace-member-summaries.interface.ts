@@ -1,11 +1,13 @@
 import { PaginationMeta } from '@/shared/application'
 import { WorkspaceMemberSummary } from '../model/workspace-member-summary'
+import type { WorkspaceMemberStatus } from '../../domain'
 
-/** Pagination scoped to the authenticated workspace. */
+/** Pages directory identities for the authenticated workspace and requested status. */
 export interface GetWorkspaceMemberSummariesInput {
   readonly workspaceId: string
   readonly page: number
   readonly limit: number
+  readonly status?: WorkspaceMemberStatus
 }
 
 export interface GetWorkspaceMemberSummariesOutput {

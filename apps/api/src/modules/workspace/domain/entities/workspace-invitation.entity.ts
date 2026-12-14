@@ -63,25 +63,27 @@ export class WorkspaceInvitation extends BaseEntity<WorkspaceInvitationId> {
     return new WorkspaceInvitation(props)
   }
 
-  public accept(email: Email): void {
-    if (!this._email.equals(email))
-      throw new WorkspaceInvitationEmailMismatchException()
-    if (this.isExpired()) throw new WorkspaceInvitationExpiredException()
+  public assertPending(): void {
     if (this.status === WorkspaceInvitationStatus.ACCEPTED)
       throw new WorkspaceInvitationAlreadyAcceptedException()
     if (this.status === WorkspaceInvitationStatus.DECLINED)
       throw new WorkspaceInvitationDeclinedException()
     if (this.status === WorkspaceInvitationStatus.REVOKED)
       throw new WorkspaceInvitationRevokedException()
+    if (this.isExpired()) throw new WorkspaceInvitationExpiredException()
+  }
 
+  public accept(email: Email): void {
+    if (!this._email.equals(email))
+      throw new WorkspaceInvitationEmailMismatchException()
+    this.assertPending()
     this._status = WorkspaceInvitationStatus.ACCEPTED
     this._acceptedAt = new Date()
     this.touch()
   }
 
   public reject(): void {
-    if (this.status !== WorkspaceInvitationStatus.PENDING)
-      throw new Error('Only pending invitations can be declined.')
+    this.assertPending()
 
     this._status = WorkspaceInvitationStatus.DECLINED
     this.touch()

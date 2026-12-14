@@ -28,6 +28,12 @@ import {
   UseGuards,
 } from '@nestjs/common'
 import type { Response } from 'express'
+import { clearAuthCookies } from './clear-auth-cookies'
+import {
+  clearPendingOAuthInvitations,
+  consumeOAuthInvitation,
+  invitationAuthorizationUrl,
+} from './oauth-invitation'
 import {
   ApiBadRequestResponse,
   ApiBody,
@@ -208,6 +214,7 @@ export class AuthController {
       })
 
     // A new login must not inherit the access cookie from a previous session.
+    clearPendingOAuthInvitations(res, this._config.isProduction)
     res.clearCookie('access_token', {
       httpOnly: true,
       sameSite: 'lax',
@@ -333,6 +340,12 @@ export class AuthController {
         },
       })
 
+    // The invite can be opened while a different account is signed in.
+    res.clearCookie('access_token', {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: this._config.isProduction,
+    })
     res.cookie('refresh_token', refreshToken, {
       httpOnly: true,
       sameSite: 'lax',
@@ -415,10 +428,13 @@ export class AuthController {
   @ResponseMessage(AuthResponseMessage.OAUTH_REDIRECT_INITIATED)
   authenticateWithOAuth(
     @Param('provider', new ParseEnumPipe(AuthProvider)) provider: AuthProvider,
+    @Query('invite') invite: string | undefined,
     @Res() res: Response
   ) {
     const url = this._authenticateWithOAuthUseCase.getRedirectUrl(provider)
-    return res.redirect(url)
+    return res.redirect(
+      invitationAuthorizationUrl(url, invite, res, this._config.isProduction)
+    )
   }
 
   @Get('oauth/:provider/callback')
@@ -432,17 +448,21 @@ export class AuthController {
     provider: AuthProvider,
     @Query('code') code: string,
     @Query('error') error: string,
+    @Query('state') state: string | undefined,
     @Res() res: Response
   ): Promise<void> {
-    if (error)
-      res.redirect(
-        `${this._config.frontEndUrl}/oauth?success=false&error=${error}&provider=${provider}`
-      )
-
-    if (!code)
-      res.redirect(
-        `${this._config.frontEndUrl}/oauth?success=false&error=no_code&provider=${provider}`
-      )
+    const invite = consumeOAuthInvitation(state, res, this._config.isProduction)
+    if (error || !code || (state !== undefined && !invite)) {
+      const failure = new URL('/oauth', this._config.frontEndUrl)
+      failure.search = new URLSearchParams({
+        success: 'false',
+        error:
+          error === 'access_denied' ? 'access_denied' : 'authentication_failed',
+        provider,
+      }).toString()
+      res.redirect(failure.toString())
+      return
+    }
 
     const { isNewUser, refreshToken, expiresIn } =
       await this._authenticateWithOAuthUseCase.execute({
@@ -454,12 +474,24 @@ export class AuthController {
         },
       })
 
+    res.clearCookie('access_token', {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: this._config.isProduction,
+    })
     res.cookie('refresh_token', refreshToken, {
       httpOnly: true,
       sameSite: 'lax',
       secure: this._config.isProduction,
       expires: expiresIn,
     })
+
+    if (invite) {
+      res.redirect(
+        new URL(`/invite/${invite}`, this._config.frontEndUrl).toString()
+      )
+      return
+    }
 
     const redirectURL = isNewUser
       ? `${this._config.oAuthSuccessRedirectUrl}/new?isNewUser=true`
@@ -507,15 +539,8 @@ export class AuthController {
   ) {
     await this.signOutUseCase.execute({ sid })
 
-    const cookieOptions = {
-      httpOnly: true,
-      secure: this._config.isProduction,
-      sameSite: 'lax' as const,
-    }
-
-    // Overwrite the cookies with an immediate expiration date
-    res.clearCookie('refresh_token', cookieOptions)
-    res.clearCookie('access_token', cookieOptions)
+    clearPendingOAuthInvitations(res, this._config.isProduction)
+    clearAuthCookies(res, this._config.isProduction)
   }
 
   // Sessions

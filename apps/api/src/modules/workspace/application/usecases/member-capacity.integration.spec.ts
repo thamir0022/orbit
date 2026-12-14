@@ -63,6 +63,7 @@ import { RedeemWorkspaceInvitationService } from '../services/redeem-workspace-i
 import { WORKSPACE_INVITATION_SERVICE } from '../services/workspace-invitation.service.interface'
 import { InviteWorkspaceMemberUseCase } from './invite-workspace-member.usecase'
 import { AcceptWorkspaceInvitationUseCase } from './accept-workspace-invitation.usecase'
+import { DeclineWorkspaceInvitationUseCase } from './decline-workspace-invitation.usecase'
 import { UpdateWorkspaceMemberUsecase } from './update-workspace-member.usecase'
 import { RemoveWorkspaceMemberUseCase } from './remove-workspace-member.usecase'
 import { CreateWorkspaceUseCase } from './create-workspace.usecase'
@@ -134,6 +135,7 @@ replicaSuite('workspace membership capacity on a Mongo replica set', () => {
         RedeemWorkspaceInvitationService,
         InviteWorkspaceMemberUseCase,
         AcceptWorkspaceInvitationUseCase,
+        DeclineWorkspaceInvitationUseCase,
         CompleteRegistrationUseCase,
         UpdateWorkspaceMemberUsecase,
         RemoveWorkspaceMemberUseCase,
@@ -376,6 +378,53 @@ replicaSuite('workspace membership capacity on a Mongo replica set', () => {
         .collection('workspace_members')
         .countDocuments({ workspaceId: new UUID(workspaceId) })
     ).toBe(2)
+  })
+
+  it('releases exactly one reserved seat on concurrent declines and rejects later redemption', async () => {
+    const email = known.email.value
+    await invite(email)
+    const input = { token: token(email) }
+    const decline = app.get(DeclineWorkspaceInvitationUseCase)
+    const attempts = await Promise.allSettled([
+      decline.execute(input),
+      decline.execute(input),
+    ])
+    expect(
+      attempts.filter((result) => result.status === 'fulfilled')
+    ).toHaveLength(1)
+    expect(
+      attempts.find((result) => result.status === 'rejected')
+    ).toMatchObject({
+      reason: { code: 'WORKSPACE_INVITATION_DECLINED' },
+    })
+    await expect(accept(email)).rejects.toMatchObject({
+      code: 'WORKSPACE_INVITATION_DECLINED',
+    })
+    await expect(
+      app.get(GetWorkspaceInvitationUseCase).execute(input)
+    ).rejects.toMatchObject({
+      code: 'WORKSPACE_INVITATION_DECLINED',
+    })
+    expect(await usage()).toBe(1)
+    await invite(email)
+    expect(await usage()).toBe(2)
+  })
+
+  it('rolls back a decline when its reserved seat cannot be released', async () => {
+    const email = known.email.value
+    await invite(email)
+    await db
+      .collection('workspace_usage')
+      .deleteOne({ workspaceId: new UUID(workspaceId) })
+    const input = { token: token(email) }
+    await expect(
+      app.get(DeclineWorkspaceInvitationUseCase).execute(input)
+    ).rejects.toMatchObject({
+      code: 'SUBSCRIPTION_DATA_UNAVAILABLE',
+    })
+    await expect(
+      app.get(GetWorkspaceInvitationUseCase).execute(input)
+    ).resolves.toMatchObject({ workspaceSlug })
   })
 
   it('reuses the reserved seat on signed-in acceptance, releases and reacquires on status transitions, and keeps the owner counted', async () => {

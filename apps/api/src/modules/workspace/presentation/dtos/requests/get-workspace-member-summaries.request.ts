@@ -1,8 +1,9 @@
 import { Type } from 'class-transformer'
-import { IsInt, Max, Min } from 'class-validator'
+import { IsEnum, IsInt, IsOptional, Max, Min } from 'class-validator'
 import { ApiPropertyOptional } from '@nestjs/swagger'
+import { WorkspaceMemberStatus } from '../../../domain'
 
-/** Bounds pagination for lightweight member queries. */
+/** Validates directory pagination and the optional membership status filter. */
 export class GetWorkspaceMemberSummariesRequest {
   @ApiPropertyOptional({ default: 1, minimum: 1 })
   @Type(() => Number)
@@ -17,4 +18,9 @@ export class GetWorkspaceMemberSummariesRequest {
   @Min(1)
   @Max(100)
   readonly limit: number = 20
+
+  @ApiPropertyOptional({ enum: WorkspaceMemberStatus })
+  @IsOptional()
+  @IsEnum(WorkspaceMemberStatus)
+  readonly status?: WorkspaceMemberStatus
 }

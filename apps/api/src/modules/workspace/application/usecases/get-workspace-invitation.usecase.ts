@@ -9,17 +9,12 @@ import {
   WORKSPACE_INVITATION_REPOSITORY,
 } from '../repository/workspace-invitation.repository.interface'
 import { IGetWorkspaceInvitationUseCase } from './get-workspace-invitation.interface'
-import { WorkspaceInvitationStatus } from '../../domain'
 import {
   type IWorkspaceInvitationService,
   WORKSPACE_INVITATION_SERVICE,
 } from '../services/workspace-invitation.service.interface'
 import {
-  WorkspaceInvitationAlreadyAcceptedException,
-  WorkspaceInvitationDeclinedException,
-  WorkspaceInvitationExpiredException,
   WorkspaceInvitationNotFoundException,
-  WorkspaceInvitationRevokedException,
   WorkspaceNotFoundException,
 } from '../../domain/exceptions/workspace.exception'
 import {
@@ -61,18 +56,7 @@ export class GetWorkspaceInvitationUseCase implements IGetWorkspaceInvitationUse
 
     if (!invitation) throw new WorkspaceInvitationNotFoundException()
 
-    if (invitation.isExpired()) throw new WorkspaceInvitationExpiredException()
-
-    switch (invitation.status) {
-      case WorkspaceInvitationStatus.REVOKED:
-        throw new WorkspaceInvitationRevokedException()
-
-      case WorkspaceInvitationStatus.ACCEPTED:
-        throw new WorkspaceInvitationAlreadyAcceptedException()
-
-      case WorkspaceInvitationStatus.DECLINED:
-        throw new WorkspaceInvitationDeclinedException()
-    }
+    invitation.assertPending()
 
     const [workspace, role, inviter, isExistingUser] = await Promise.all([
       this.workspaceRepository.findById(invitation.workspaceId),

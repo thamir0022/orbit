@@ -2,6 +2,8 @@ import {
   Body,
   Controller,
   Get,
+  HttpCode,
+  HttpStatus,
   Inject,
   Param,
   Put,
@@ -66,6 +68,10 @@ import {
   ACCEPT_WORKSPACE_INVITATION,
   type IAcceptWorkspaceInvitationUseCase,
 } from '../../application/usecases/accept-workspace-invitation.interface'
+import {
+  DECLINE_WORKSPACE_INVITATION,
+  type IDeclineWorkspaceInvitationUseCase,
+} from '../../application/usecases/decline-workspace-invitation.interface'
 import {
   GET_WORKSPACE_MEMBERS,
   type IGetWorkspaceMembersUseCase,
@@ -135,6 +141,8 @@ export class WorkspaceController {
     private readonly getInvitationUseCase: IGetWorkspaceInvitationUseCase,
     @Inject(ACCEPT_WORKSPACE_INVITATION)
     private readonly acceptWorkspaceInvitationUseCase: IAcceptWorkspaceInvitationUseCase,
+    @Inject(DECLINE_WORKSPACE_INVITATION)
+    private readonly declineWorkspaceInvitationUseCase: IDeclineWorkspaceInvitationUseCase,
     @Inject(GET_WORKSPACE_MEMBERS)
     private readonly getWorkspaceMembersUseCase: IGetWorkspaceMembersUseCase,
     @Inject(GET_WORKSPACE_ROLES)
@@ -216,7 +224,7 @@ export class WorkspaceController {
     })
   }
 
-  /** Returns a page of member identities for the authenticated workspace. */
+  /** Lists member identities in the authenticated workspace with an optional status filter. */
   @Get('members/summary')
   async getWorkspaceMemberSummaries(
     @CurrentAuth('workspaceId') workspaceId: string,
@@ -226,6 +234,7 @@ export class WorkspaceController {
       workspaceId,
       page: query.page,
       limit: query.limit,
+      status: query.status,
     })
   }
 
@@ -332,6 +341,16 @@ export class WorkspaceController {
       token,
       userId,
     })
+  }
+
+  @Post('invite/:token/decline')
+  @HttpCode(HttpStatus.OK)
+  @Public()
+  async declineWorkspaceInvitation(
+    @Param('token', WorkspaceInvitationTokenPipe) token: string
+  ): Promise<null> {
+    await this.declineWorkspaceInvitationUseCase.execute({ token })
+    return null
   }
 
   @Post('roles')

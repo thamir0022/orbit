@@ -34,21 +34,27 @@ export class WorkspaceMemberRepository implements IWorkspaceMemberRepository {
     return this.memberModel.findOne({ id })
   }
 
-  /** Projects public identity fields and counts members without joining roles. */
+  /** Counts and pages identities after filtering by workspace and membership status. */
   async findSummaries({
     workspaceId,
     page,
     limit,
+    status,
   }: Pick<
     FindWorkspaceMembersQuery,
-    'workspaceId' | 'page' | 'limit'
+    'workspaceId' | 'page' | 'limit' | 'status'
   >): Promise<PaginatedResult<WorkspaceMemberSummary[]>> {
     type MemberRecord = Omit<WorkspaceMemberSummary, 'id'> & { id: Binary }
     const [result] = await this.memberModel.aggregate<{
       data: MemberRecord[]
       total: { count: number }[]
     }>([
-      { $match: { workspaceId: new UUID(workspaceId) } },
+      {
+        $match: {
+          workspaceId: new UUID(workspaceId),
+          ...(status && { status }),
+        },
+      },
       {
         $lookup: {
           from: 'users',

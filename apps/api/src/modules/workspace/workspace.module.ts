@@ -45,6 +45,8 @@ import { GET_WORKSPACE_INVITATION } from './application/usecases/get-workspace-i
 import { GetWorkspaceInvitationUseCase } from './application/usecases/get-workspace-invitation.usecase'
 import { ACCEPT_WORKSPACE_INVITATION } from './application/usecases/accept-workspace-invitation.interface'
 import { AcceptWorkspaceInvitationUseCase } from './application/usecases/accept-workspace-invitation.usecase'
+import { DECLINE_WORKSPACE_INVITATION } from './application/usecases/decline-workspace-invitation.interface'
+import { DeclineWorkspaceInvitationUseCase } from './application/usecases/decline-workspace-invitation.usecase'
 import { GET_WORKSPACE_MEMBERS } from './application/usecases/get-workspace-members.interface'
 import { GetWorkspaceMembersUseCase } from './application/usecases/get-workspace-members.usecase'
 import { WORKSPACE_INVITATION_REPOSITORY } from './application/repository/workspace-invitation.repository.interface'
@@ -131,6 +133,10 @@ import { WorkspaceMemberCapacityService } from './application/services/workspace
     {
       provide: ACCEPT_WORKSPACE_INVITATION,
       useClass: AcceptWorkspaceInvitationUseCase,
+    },
+    {
+      provide: DECLINE_WORKSPACE_INVITATION,
+      useClass: DeclineWorkspaceInvitationUseCase,
     },
     {
       provide: GET_WORKSPACE_MEMBERS,

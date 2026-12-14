@@ -45,9 +45,12 @@ export interface IWorkspaceMemberRepository extends IBaseRepository<
     query: ExistsWorkspaceMemberQuery,
     options?: ITransactionOptions
   ): Promise<boolean>
-  /** Returns only identity fields for a page of workspace members. */
+  /** Pages member identities within a workspace and optional membership status. */
   findSummaries(
-    query: Pick<FindWorkspaceMembersQuery, 'workspaceId' | 'page' | 'limit'>
+    query: Pick<
+      FindWorkspaceMembersQuery,
+      'workspaceId' | 'page' | 'limit' | 'status'
+    >
   ): Promise<PaginatedResult<WorkspaceMemberSummary[]>>
   findAll(
     query: FindWorkspaceMembersQuery
