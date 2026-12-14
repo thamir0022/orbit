@@ -7,6 +7,7 @@ import { UpdateWorkItemProps } from '../../../domain/interfaces/work-item.interf
  * Update fields remain optional to support partial updates.
  */
 export interface UpdateWorkItemInput extends UpdateWorkItemProps {
+  readonly actorId: string
   readonly workspaceId: string
 
   readonly key: string

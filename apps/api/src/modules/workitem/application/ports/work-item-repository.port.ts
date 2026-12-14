@@ -1,6 +1,7 @@
 import { IBaseRepository, ITransactionOptions } from '@/shared/application'
 
 import { WorkspaceId } from '@/modules/workspace/domain'
+import { TeamId } from '@/modules/team/domain'
 
 import { WorkItem } from '../../domain/entities/work-item.entity'
 import { WorkItemId } from '../../domain/value-objects/work-item-id.vo'
@@ -30,6 +31,17 @@ export interface WorkItemRepository extends IBaseRepository<
   WorkItem,
   WorkItemId
 > {
+  /** Serializes child mutations with deletion or retyping of the parent. */
+  lockStory(
+    props: FindWorkItemByWorkspaceIdAndIdProps & { readonly teamId: TeamId },
+    options: Required<ITransactionOptions>
+  ): Promise<WorkItem | null>
+
+  hasLiveTaskChildren(
+    props: FindWorkItemsByWorkspaceIdAndParentIdProps,
+    options: Required<ITransactionOptions>
+  ): Promise<boolean>
+
   /**
    * Finds a work item within the specified workspace.
    */

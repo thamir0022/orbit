@@ -11,13 +11,20 @@ import {
   WORKSPACE_MEMBER_REPOSITORY,
   type IWorkspaceMemberRepository,
 } from '@/modules/workspace/application/repository/workspace-member.repository.interface'
-import { WorkspaceId, WorkspaceMemberStatus } from '@/modules/workspace/domain'
+import {
+  WORKSPACE_REPOSITORY,
+  type IWorkspaceRepository,
+} from '@/modules/workspace/application/repository/workspace.repository.interface'
+import {
+  WorkspaceId,
+  WorkspaceMemberStatus,
+  WorkspaceStatus,
+} from '@/modules/workspace/domain'
 
 import {
-  WORK_ITEM_REPOSITORY,
-  type WorkItemRepository,
-} from '@/modules/workitem/application/ports/work-item-repository.port'
-import { WorkItemId } from '@/modules/workitem/domain/value-objects/work-item-id.vo'
+  WORK_ITEM_TARGET_READER,
+  type IWorkItemTargetReader,
+} from '@/modules/workitem/application/services/work-item-target-reader'
 
 import {
   AttachmentTargetType,
@@ -53,8 +60,11 @@ export class OrbitFileAuthorizationAdapter implements FileAuthorizationPort {
     @Inject(PROJECT_REPOSITORY)
     private readonly projects: ProjectRepository,
 
-    @Inject(WORK_ITEM_REPOSITORY)
-    private readonly workItems: WorkItemRepository
+    @Inject(WORK_ITEM_TARGET_READER)
+    private readonly workItems: IWorkItemTargetReader,
+
+    @Inject(WORKSPACE_REPOSITORY)
+    private readonly workspaces: IWorkspaceRepository
   ) {}
 
   /** Authorizes a new upload for its intended scope and target. */
@@ -199,7 +209,7 @@ export class OrbitFileAuthorizationAdapter implements FileAuthorizationPort {
     await this.assertTargetAccessible(file.scope.id, attachment.target)
   }
 
-  /** Validates that the actor belongs to the requested workspace. */
+  /** Requires an active workspace and an active membership for this actor. */
   private async assertActiveWorkspaceMember(
     actor: FileActor,
     workspaceId: string
@@ -208,12 +218,19 @@ export class OrbitFileAuthorizationAdapter implements FileAuthorizationPort {
       this.forbid()
     }
 
-    const member = await this.members.findMember({
-      workspaceId: WorkspaceId.create(workspaceId),
-      memberId: UserId.create(actor.userId),
-    })
+    const id = WorkspaceId.create(workspaceId)
+    const [workspace, member] = await Promise.all([
+      this.workspaces.findById(id),
+      this.members.findMember({
+        workspaceId: id,
+        memberId: UserId.create(actor.userId),
+      }),
+    ])
 
-    if (member?.status !== WorkspaceMemberStatus.ACTIVE) {
+    if (
+      workspace?.status !== WorkspaceStatus.ACTIVE ||
+      member?.status !== WorkspaceMemberStatus.ACTIVE
+    ) {
       this.forbid()
     }
   }
@@ -240,12 +257,7 @@ export class OrbitFileAuthorizationAdapter implements FileAuthorizationPort {
       }
 
       case AttachmentTargetType.WORK_ITEM: {
-        const workItem = await this.workItems.findByWorkspaceIdAndId({
-          workspaceId: id,
-          workItemId: WorkItemId.create(target.id),
-        })
-
-        if (!workItem || workItem.isDeleted) {
+        if (!(await this.workItems.exists(id, target.id))) {
           this.notFound()
         }
 

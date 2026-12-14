@@ -9,6 +9,7 @@ import {
   WorkItemCompletedBeforeStartedException,
   WorkItemDeletedException,
   WorkItemInvalidStatusTransitionException,
+  WorkItemInvalidParentTypeException,
   WorkItemNotDeletedException,
   WorkItemSelfParentException,
   WorkItemTitleNotAllowedException,
@@ -294,6 +295,19 @@ export class WorkItem extends AggregateRoot<WorkItemId> {
     this.transitionTo(status, new Date())
   }
 
+  /** A story checklist can complete or reopen a child task in one step. */
+  setSubtaskCompletion(completed: boolean): void {
+    this.assertNotDeleted()
+    if (this._type !== WorkItemType.TASK || !this._parentId) {
+      throw new WorkItemInvalidParentTypeException()
+    }
+    const status = completed ? WorkItemStatus.DONE : WorkItemStatus.TODO
+    if (status === this._status) return
+    const now = new Date()
+    this.applyStatus(status, now)
+    this._updatedAt = now
+  }
+
   /**
    * Assigns the Work Item to a user.
    */
@@ -416,7 +430,10 @@ export class WorkItem extends AggregateRoot<WorkItemId> {
   private transitionTo(status: WorkItemStatus, at: Date): void {
     this.assertValidDate(at, 'Status transition timestamp')
     this.validateStatusTransition(status)
+    this.applyStatus(status, at)
+  }
 
+  private applyStatus(status: WorkItemStatus, at: Date): void {
     if (status === this._status) {
       return
     }

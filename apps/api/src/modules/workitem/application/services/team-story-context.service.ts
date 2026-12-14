@@ -22,6 +22,8 @@ import {
 import { ProjectId } from '@/modules/project/domain'
 import { ProjectNotFoundException } from '@/modules/project/domain/exceptions'
 import { UserId } from '@/modules/user/domain'
+import type { ITransactionOptions } from '@/shared/application'
+import { TeamId } from '@/modules/team/domain'
 import {
   WORK_ITEM_REPOSITORY,
   type WorkItemRepository,
@@ -49,6 +51,22 @@ export interface TeamStoryContext {
 }
 
 export interface ITeamStoryContextService {
+  validateAssignee(
+    workspaceId: WorkspaceId,
+    assigneeId: string,
+    options?: ITransactionOptions
+  ): Promise<void>
+  requireActiveMember(
+    workspaceId: WorkspaceId,
+    actorId: string,
+    options?: ITransactionOptions
+  ): Promise<void>
+  lockTaskParent(
+    workspaceId: WorkspaceId,
+    teamId: TeamId,
+    parentId: string,
+    options: Required<ITransactionOptions>
+  ): Promise<WorkItem>
   resolve(input: TeamStoryContextInput): Promise<TeamStoryContext>
   findStory(context: TeamStoryContext, key: string): Promise<WorkItem>
   validateReferences(
@@ -79,12 +97,7 @@ export class TeamStoryContextService implements ITeamStoryContextService {
     if (!input.workspaceId || !input.actorId)
       throw new TeamStoryAccessDeniedException()
     const workspaceId = WorkspaceId.create(input.workspaceId)
-    const member = await this.memberRepository.findMember({
-      workspaceId,
-      memberId: UserId.create(input.actorId),
-    })
-    if (member?.status !== WorkspaceMemberStatus.ACTIVE)
-      throw new TeamStoryAccessDeniedException()
+    await this.requireActiveMember(workspaceId, input.actorId)
 
     const team = await this.teamRepository.findByWorkspaceIdAndKey({
       workspaceId,
@@ -92,6 +105,34 @@ export class TeamStoryContextService implements ITeamStoryContextService {
     })
     if (!team) throw new TeamNotFoundException()
     return { workspaceId, team }
+  }
+
+  async requireActiveMember(
+    workspaceId: WorkspaceId,
+    actorId: string,
+    options?: ITransactionOptions
+  ): Promise<void> {
+    if (!actorId) throw new TeamStoryAccessDeniedException()
+    const member = await this.memberRepository.findMember(
+      { workspaceId, memberId: UserId.create(actorId) },
+      options
+    )
+    if (member?.status !== WorkspaceMemberStatus.ACTIVE)
+      throw new TeamStoryAccessDeniedException()
+  }
+
+  async lockTaskParent(
+    workspaceId: WorkspaceId,
+    teamId: TeamId,
+    parentId: string,
+    options: Required<ITransactionOptions>
+  ): Promise<WorkItem> {
+    const parent = await this.workItemRepository.lockStory(
+      { workspaceId, teamId, workItemId: WorkItemId.create(parentId) },
+      options
+    )
+    if (!parent) throw new WorkItemNotFoundException()
+    return parent
   }
 
   async findStory(context: TeamStoryContext, key: string): Promise<WorkItem> {
@@ -127,13 +168,7 @@ export class TeamStoryContextService implements ITeamStoryContextService {
       if (!project) throw new ProjectNotFoundException()
     }
     if (input.assigneeId) {
-      const assignee = await this.memberRepository.findMember({
-        workspaceId,
-        memberId: UserId.create(input.assigneeId),
-      })
-      if (!assignee) throw new WorkspaceMemberNotFoundException()
-      if (assignee.status !== WorkspaceMemberStatus.ACTIVE)
-        throw new WorkspaceMemberNotActiveException()
+      await this.validateAssignee(workspaceId, input.assigneeId)
     }
     if (input.parentId) {
       const parent = await this.workItemRepository.findByWorkspaceIdAndId({
@@ -147,5 +182,19 @@ export class TeamStoryContextService implements ITeamStoryContextService {
       if (parent.projectId?.value !== (input.projectId ?? undefined))
         throw new WorkItemProjectMismatchException()
     }
+  }
+
+  async validateAssignee(
+    workspaceId: WorkspaceId,
+    assigneeId: string,
+    options?: ITransactionOptions
+  ): Promise<void> {
+    const assignee = await this.memberRepository.findMember(
+      { workspaceId, memberId: UserId.create(assigneeId) },
+      options
+    )
+    if (!assignee) throw new WorkspaceMemberNotFoundException()
+    if (assignee.status !== WorkspaceMemberStatus.ACTIVE)
+      throw new WorkspaceMemberNotActiveException()
   }
 }

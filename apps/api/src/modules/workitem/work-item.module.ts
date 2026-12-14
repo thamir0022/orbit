@@ -7,6 +7,10 @@ import {
 } from './infrastructure/persistance/mongoose/schemas/work-item.schema'
 import { WorkItemProviders } from './infrastructure/providers/work-item.provider'
 import {
+  WORK_ITEM_TARGET_READER,
+  WorkItemTargetReader,
+} from './application/services/work-item-target-reader'
+import {
   TeamWorkItemCounterModel,
   TeamWorkItemCounterSchema,
 } from './infrastructure/persistance/mongoose/schemas/work-item-counter.schema'
@@ -37,6 +41,11 @@ import {
 } from './application/usecases/get-team-stories'
 import { TeamModule } from '../team/team.module'
 import { TeamStoriesController } from './presentation/http/controllers/team-stories.controller'
+import { ProjectStoriesController } from './presentation/http/controllers/project-stories.controller'
+import {
+  GET_PROJECT_STORIES_USE_CASE,
+  GetProjectStoriesUseCase,
+} from './application/usecases/get-project-stories/get-project-stories.usecase'
 import { WorkspaceModule } from '../workspace/workspace.module'
 import { ProjectModule } from '../project/project.module'
 import {
@@ -56,7 +65,13 @@ import {
   DeleteTeamStoryUseCase,
 } from './application/usecases/delete-team-story'
 import { WORK_ITEM_REPOSITORY } from './application/ports/work-item-repository.port'
+import {
+  TEAM_STORY_SUBTASKS_SERVICE,
+  TeamStorySubtasksService,
+} from './application/services/team-story-subtasks.service'
 
+/** Wires work-item persistence and the workspace, project and team endpoints. */
+/** Wires work-item operations and the shared collaboration target lookup. */
 @Module({
   imports: [
     SubscriptionCoreModule,
@@ -76,6 +91,15 @@ import { WORK_ITEM_REPOSITORY } from './application/ports/work-item-repository.p
   ],
   providers: [
     ...WorkItemProviders,
+    { provide: WORK_ITEM_TARGET_READER, useClass: WorkItemTargetReader },
+    {
+      provide: GET_PROJECT_STORIES_USE_CASE,
+      useClass: GetProjectStoriesUseCase,
+    },
+    {
+      provide: TEAM_STORY_SUBTASKS_SERVICE,
+      useClass: TeamStorySubtasksService,
+    },
     {
       provide: TEAM_STORY_CONTEXT_SERVICE,
       useClass: TeamStoryContextService,
@@ -117,7 +141,11 @@ import { WORK_ITEM_REPOSITORY } from './application/ports/work-item-repository.p
       useClass: GetTeamStoriesUseCase,
     },
   ],
-  controllers: [WorkItemController, TeamStoriesController],
-  exports: [WORK_ITEM_REPOSITORY],
+  controllers: [
+    WorkItemController,
+    TeamStoriesController,
+    ProjectStoriesController,
+  ],
+  exports: [WORK_ITEM_REPOSITORY, WORK_ITEM_TARGET_READER],
 })
 export class WorkItemModule {}

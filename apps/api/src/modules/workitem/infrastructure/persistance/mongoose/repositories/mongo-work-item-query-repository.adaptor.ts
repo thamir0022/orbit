@@ -4,6 +4,8 @@ import { Binary, UUID } from 'mongodb'
 
 import { ITransactionOptions } from '@/shared/application'
 import { WorkspaceId } from '@/modules/workspace/domain'
+import type { ProjectId } from '@/modules/project/domain'
+import { WorkItemType } from '../../../../domain/enums/work-item-type.enum'
 
 import {
   FindWorkItemByWorkspaceIdAndTeamIdAndIdQueryProps,
@@ -15,11 +17,14 @@ import {
   WorkItemListQueryResult,
   FindWorkItemByWorkspaceIdAndKeyProps,
 } from '../../../../application/ports/work-item-query-repository.port'
-import { WorkItemListItemOutput } from '../../../../application/contracts/work-item-list-item.output'
-import { WorkItemDocument, WorkItemModel } from '../schemas/work-item.schema'
+import {
+  StoryListItemOutput,
+  WorkItemListItemOutput,
+} from '../../../../application/contracts/work-item-list-item.output'
+import { WorkItemModel } from '../schemas/work-item.schema'
 
-interface WorkItemListAggregationResult {
-  items: WorkItemListItemOutput[]
+interface WorkItemListAggregationResult<T extends WorkItemListItemOutput> {
+  items: T[]
   metadata: Array<{
     total: number
   }>
@@ -34,13 +39,53 @@ interface WorkItemListAggregationResult {
 export class MongoWorkItemQueryRepository implements WorkItemQueryRepository {
   constructor(
     @InjectModel(WorkItemModel.name)
-    private readonly workItemModel: Model<WorkItemDocument>
+    private readonly workItemModel: Model<WorkItemModel>
   ) {}
 
   async findMany(
     props: FindWorkItemsQueryProps,
     options?: ITransactionOptions
   ): Promise<WorkItemListQueryResult> {
+    return this.paginate<WorkItemListItemOutput>(props, [], options)
+  }
+
+  /** Resolve live owning teams before counting and paging project stories. */
+  findProjectStories(
+    props: FindWorkItemsQueryProps & { readonly projectId: ProjectId }
+  ): Promise<WorkItemListQueryResult<StoryListItemOutput>> {
+    const filters = {
+      ...props.filters,
+      projectId: props.projectId,
+      type: WorkItemType.STORY,
+    }
+    return this.paginate<StoryListItemOutput>({ ...props, filters }, [
+      {
+        $lookup: {
+          from: 'teams',
+          localField: 'teamId',
+          foreignField: 'id',
+          pipeline: [
+            {
+              $match: {
+                workspaceId: new UUID(props.workspaceId.value),
+                deletedAt: null,
+              },
+            },
+            { $project: { _id: 0, key: 1 } },
+          ],
+          as: 'owningTeam',
+        },
+      },
+      { $unwind: '$owningTeam' },
+      { $set: { teamKey: '$owningTeam.key' } },
+    ])
+  }
+
+  private async paginate<T extends WorkItemListItemOutput>(
+    props: FindWorkItemsQueryProps,
+    scopeStages: PipelineStage[],
+    options?: ITransactionOptions
+  ): Promise<WorkItemListQueryResult<T>> {
     const { workspaceId, filters, pagination, sort } = props
 
     const page = Math.max(1, pagination.page)
@@ -52,6 +97,7 @@ export class MongoWorkItemQueryRepository implements WorkItemQueryRepository {
         $match: this.buildMatchStage(workspaceId, filters),
       },
 
+      ...scopeStages,
       ...this.buildSprintAssignmentStages(),
       ...(filters?.sprintId
         ? [{ $match: { sprintId: new UUID(filters.sprintId.value) } }]
@@ -87,16 +133,14 @@ export class MongoWorkItemQueryRepository implements WorkItemQueryRepository {
       },
     ]
 
-    const [result] =
-      await this.executeAggregation<WorkItemListAggregationResult>(
-        pipeline,
-        options
-      )
+    const [result] = await this.executeAggregation<
+      WorkItemListAggregationResult<T>
+    >(pipeline, options)
 
     const total = result?.metadata[0]?.total ?? 0
 
     return {
-      items: (result?.items ?? []).map((item) => this.normalizeSprintId(item)),
+      items: (result?.items ?? []).map((item) => this.normalizeIds(item)),
       total,
       page,
       limit,
@@ -134,7 +178,7 @@ export class MongoWorkItemQueryRepository implements WorkItemQueryRepository {
       options
     )
 
-    return result ? this.normalizeSprintId(result) : null
+    return result ? this.normalizeIds(result) : null
   }
 
   async findByWorkspaceIdAndTeamIdAndId(
@@ -168,7 +212,7 @@ export class MongoWorkItemQueryRepository implements WorkItemQueryRepository {
       options
     )
 
-    return result ? this.normalizeSprintId(result) : null
+    return result ? this.normalizeIds(result) : null
   }
 
   /**
@@ -190,8 +234,10 @@ export class MongoWorkItemQueryRepository implements WorkItemQueryRepository {
     /**
      * Project filter.
      */
-    if (filters.projectId) {
-      match.projectId = new UUID(filters.projectId.value)
+    if (filters.projectId !== undefined) {
+      match.projectId = filters.projectId
+        ? new UUID(filters.projectId.value)
+        : null
     }
 
     /**
@@ -527,22 +573,19 @@ export class MongoWorkItemQueryRepository implements WorkItemQueryRepository {
     ]
   }
 
-  /**
-   * Projects only the fields required by WorkItemListItemOutput.
-   */
-  // Aggregations bypass Mongoose UUID getters for the joined assignment.
-  private normalizeSprintId(
-    item: WorkItemListItemOutput
-  ): WorkItemListItemOutput {
-    const value: unknown = item.sprintId
+  // Aggregations bypass Mongoose UUID getters, including within joined users.
+  private normalizeIds<T extends WorkItemListItemOutput>(item: T): T {
+    const uuid = (value: string | Binary): string =>
+      value instanceof Binary ? value.toUUID().toString() : value
     return {
       ...item,
-      sprintId:
-        value instanceof Binary
-          ? value.toUUID().toString()
-          : typeof value === 'string'
-            ? value
-            : null,
+      id: uuid(item.id),
+      parentId: item.parentId ? uuid(item.parentId) : null,
+      sprintId: item.sprintId ? uuid(item.sprintId) : null,
+      createdBy: { ...item.createdBy, id: uuid(item.createdBy.id) },
+      assignee: item.assignee?.id
+        ? { ...item.assignee, id: uuid(item.assignee.id) }
+        : null,
     }
   }
 
@@ -553,6 +596,7 @@ export class MongoWorkItemQueryRepository implements WorkItemQueryRepository {
       id: 1,
 
       key: 1,
+      teamKey: 1,
       number: 1,
 
       type: 1,

@@ -10,7 +10,10 @@ import { WorkItemPriority } from '../../domain/enums/work-item-priority.enum'
 import { WorkItemStatus } from '../../domain/enums/work-item-status.enum'
 import { WorkItemType } from '../../domain/enums/work-item-type.enum'
 import { WorkItemId } from '../../domain/value-objects/work-item-id.vo'
-import { WorkItemListItemOutput } from '../contracts/work-item-list-item.output'
+import {
+  StoryListItemOutput,
+  WorkItemListItemOutput,
+} from '../contracts/work-item-list-item.output'
 import { ProjectKey } from '@/modules/project/domain/value-objects/project-key.vo'
 
 export type WorkItemQuerySortField =
@@ -47,7 +50,7 @@ export interface WorkItemSortProps {
  * Filters supported by the work item query repository.
  */
 export interface WorkItemQueryFilterProps {
-  readonly projectId?: ProjectId
+  readonly projectId?: ProjectId | null
   readonly teamId?: TeamId
   readonly sprintId?: SprintId
   readonly assigneeId?: UserId
@@ -108,8 +111,10 @@ export interface FindWorkItemByWorkspaceIdAndKeyProps {
 /**
  * Paginated work item query result.
  */
-export interface WorkItemListQueryResult {
-  readonly items: WorkItemListItemOutput[]
+export interface WorkItemListQueryResult<
+  T extends WorkItemListItemOutput = WorkItemListItemOutput,
+> {
+  readonly items: T[]
   readonly total: number
   readonly page: number
   readonly limit: number
@@ -124,6 +129,11 @@ export interface WorkItemListQueryResult {
  * and read-model construction.
  */
 export interface WorkItemQueryRepository {
+  /** Pages project stories whose owning teams are accessible in the workspace. */
+  findProjectStories(
+    props: FindWorkItemsQueryProps & { readonly projectId: ProjectId }
+  ): Promise<WorkItemListQueryResult<StoryListItemOutput>>
+
   findMany(
     props: FindWorkItemsQueryProps,
     options?: ITransactionOptions

@@ -1,10 +1,13 @@
-import { Injectable } from '@nestjs/common'
+import { Inject, Injectable } from '@nestjs/common'
 import { InjectModel } from '@nestjs/mongoose'
 import { Model } from 'mongoose'
 
 import { WorkspaceId } from '@/modules/workspace/domain'
 import { ProjectModel } from '@/modules/project/infrastructure/persistance/mongoose/schemas/project.schema'
-import { WorkItemModel } from '@/modules/workitem/infrastructure/persistance/mongoose/schemas/work-item.schema'
+import {
+  WORK_ITEM_TARGET_READER,
+  type IWorkItemTargetReader,
+} from '@/modules/workitem/application/services/work-item-target-reader'
 
 import type { ICommentTargetReader } from '../../../../application/ports/comment-target-reader.port'
 import { CommentTargetType } from '../../../../domain/enums/comment-target-type.enum'
@@ -20,10 +23,11 @@ export class MongoCommentTargetReader implements ICommentTargetReader {
     @InjectModel(ProjectModel.name)
     private readonly projectModel: Model<ProjectModel>,
 
-    @InjectModel(WorkItemModel.name)
-    private readonly workItemModel: Model<WorkItemModel>
+    @Inject(WORK_ITEM_TARGET_READER)
+    private readonly workItems: IWorkItemTargetReader
   ) {}
 
+  /** Checks that the resource is still available for discussion. */
   async exists(
     workspaceId: WorkspaceId,
     target: CommentTarget
@@ -40,10 +44,8 @@ export class MongoCommentTargetReader implements ICommentTargetReader {
         return project !== null
       }
 
-      case CommentTargetType.WORK_ITEM: {
-        const workItem = await this.workItemModel.exists(filter)
-        return workItem !== null
-      }
+      case CommentTargetType.WORK_ITEM:
+        return this.workItems.exists(workspaceId, target.id)
 
       default:
         return false

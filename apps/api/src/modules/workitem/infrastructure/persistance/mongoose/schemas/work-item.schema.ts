@@ -104,6 +104,10 @@ export class WorkItemModel {
   })
   parentId!: string | null
 
+  // A transaction increments this field to acquire a write lock on a story.
+  @Prop({ type: Number })
+  subtaskRevision?: number
+
   @Prop({
     type: String,
     enum: Object.values(WorkItemStatus),

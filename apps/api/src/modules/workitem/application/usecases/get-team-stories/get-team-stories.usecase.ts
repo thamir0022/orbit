@@ -19,6 +19,7 @@ import {
 import { TeamNotFoundException } from '@/modules/team/domain/exceptions'
 import { TeamKey } from '@/modules/team/domain/value-objects/team-key.vo'
 
+/** Lists stories for the team resolved from the current workspace. */
 @Injectable()
 export class GetTeamStoriesUseCase implements IGetTeamStoriesUseCase {
   constructor(
@@ -75,7 +76,7 @@ export class GetTeamStoriesUseCase implements IGetTeamStoriesUseCase {
     })
 
     return {
-      items: result.items,
+      items: result.items.map((item) => ({ ...item, teamKey: team.key.value })),
       total: result.total,
       page: result.page,
       limit: result.limit,

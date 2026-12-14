@@ -6,18 +6,56 @@ import {
   FindWorkItemsByWorkspaceIdAndParentIdProps,
   WorkItemRepository,
 } from '../../../../application/ports/work-item-repository.port'
-import { WorkItemDocument, WorkItemModel } from '../schemas/work-item.schema'
+import { WorkItemModel } from '../schemas/work-item.schema'
 import { Model } from 'mongoose'
 import { WorkItemMapper } from '../mappers/work-item.mapper'
 import { WorkItemId } from '../../../../domain/value-objects/work-item-id.vo'
 import { ITransactionOptions } from '@/shared/application'
 import { WorkItem } from '../../../../domain/entities/work-item.entity'
+import { WorkItemType } from '../../../../domain/enums/work-item-type.enum'
+import { TeamId } from '@/modules/team/domain'
 
 export class MongoWorkItemRepository implements WorkItemRepository {
   constructor(
     @InjectModel(WorkItemModel.name)
-    private readonly workItemModel: Model<WorkItemDocument>
+    private readonly workItemModel: Model<WorkItemModel>
   ) {}
+
+  async lockStory(
+    props: FindWorkItemByWorkspaceIdAndIdProps & { readonly teamId: TeamId },
+    options: Required<ITransactionOptions>
+  ): Promise<WorkItem | null> {
+    const story = await this.workItemModel
+      .findOneAndUpdate(
+        {
+          id: props.workItemId.value,
+          workspaceId: props.workspaceId.value,
+          teamId: props.teamId.value,
+          type: WorkItemType.STORY,
+          deletedAt: null,
+        },
+        { $inc: { subtaskRevision: 1 } },
+        { session: options.session, timestamps: false, returnDocument: 'after' }
+      )
+      .exec()
+    return story ? WorkItemMapper.toDomain(story) : null
+  }
+
+  async hasLiveTaskChildren(
+    { workspaceId, parentId }: FindWorkItemsByWorkspaceIdAndParentIdProps,
+    options: Required<ITransactionOptions>
+  ): Promise<boolean> {
+    const child = await this.workItemModel
+      .exists({
+        workspaceId: workspaceId.value,
+        parentId: parentId.value,
+        type: WorkItemType.TASK,
+        deletedAt: null,
+      })
+      .session(options.session)
+      .exec()
+    return child !== null
+  }
 
   async findById(
     id: WorkItemId,

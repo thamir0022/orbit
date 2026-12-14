@@ -12,7 +12,15 @@ import {
 import { WorkspaceId } from '@/modules/workspace/domain'
 
 import { WorkItem } from '../../../domain/entities/work-item.entity'
-import { WorkItemNotFoundException } from '../../../domain/exceptions'
+import {
+  WorkItemNotFoundException,
+  WorkItemProjectMismatchException,
+} from '../../../domain/exceptions'
+import { WorkItemType } from '../../../domain/enums/work-item-type.enum'
+import {
+  TEAM_STORY_CONTEXT_SERVICE,
+  type ITeamStoryContextService,
+} from '../../services/team-story-context.service'
 import { WorkItemKey } from '../../../domain/value-objects/work-item-key.vo'
 
 import {
@@ -56,7 +64,9 @@ export class CreateWorkItemUseCase implements ICreateWorkItemUseCase {
     private readonly workItemQueryRepository: WorkItemQueryRepository,
 
     @Inject(TRANSACTION_MANAGER)
-    private readonly transactionManager: ITransactionManager
+    private readonly transactionManager: ITransactionManager,
+    @Inject(TEAM_STORY_CONTEXT_SERVICE)
+    private readonly contextService: ITeamStoryContextService
   ) {}
 
   async execute(input: CreateWorkItemInput): Promise<CreateWorkItemOutput> {
@@ -84,6 +94,31 @@ export class CreateWorkItemUseCase implements ICreateWorkItemUseCase {
           session,
         })
 
+        let projectId = input.projectId
+        if (input.type === WorkItemType.TASK && input.parentId) {
+          await this.contextService.requireActiveMember(
+            workspaceId,
+            input.actorId,
+            { session }
+          )
+          const parent = await this.contextService.lockTaskParent(
+            workspaceId,
+            teamId,
+            input.parentId,
+            { session }
+          )
+          if (projectId != null && projectId !== parent.projectId?.value) {
+            throw new WorkItemProjectMismatchException()
+          }
+          projectId = parent.projectId?.value
+          if (input.assigneeId)
+            await this.contextService.validateAssignee(
+              workspaceId,
+              input.assigneeId,
+              { session }
+            )
+        }
+
         const sequence = await this.workItemNumberAllocator.allocateNextNumber(
           workspaceId,
           teamId,
@@ -94,6 +129,7 @@ export class CreateWorkItemUseCase implements ICreateWorkItemUseCase {
 
         const newWorkItem = WorkItem.create({
           ...workItemProps,
+          projectId,
           workspaceId: workspaceId.value,
           teamId: teamId.value,
           key,
@@ -104,7 +140,8 @@ export class CreateWorkItemUseCase implements ICreateWorkItemUseCase {
         await this.workItemRepository.save(newWorkItem, { session })
 
         return newWorkItem
-      }
+      },
+      { retryTransient: true }
     )
 
     const result =

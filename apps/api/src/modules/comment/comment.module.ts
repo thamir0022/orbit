@@ -12,10 +12,7 @@ import {
   ProjectModel,
   ProjectSchema,
 } from '@/modules/project/infrastructure/persistance/mongoose/schemas/project.schema'
-import {
-  WorkItemModel,
-  WorkItemSchema,
-} from '@/modules/workitem/infrastructure/persistance/mongoose/schemas/work-item.schema'
+import { WorkItemModule } from '@/modules/workitem/work-item.module'
 
 import {
   COMMENT_REPOSITORY,
@@ -78,6 +75,7 @@ import { CommentController } from './presentation/http/controllers/comment.contr
   imports: [
     SubscriptionCoreModule,
     WorkspaceModule,
+    WorkItemModule,
 
     MongooseModule.forFeature([
       {
@@ -95,10 +93,6 @@ import { CommentController } from './presentation/http/controllers/comment.contr
       {
         name: ProjectModel.name,
         schema: ProjectSchema,
-      },
-      {
-        name: WorkItemModel.name,
-        schema: WorkItemSchema,
       },
     ]),
   ],

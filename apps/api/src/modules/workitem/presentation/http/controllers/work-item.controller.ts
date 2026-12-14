@@ -136,14 +136,15 @@ export class WorkItemController {
   @Patch(':key')
   @ResponseMessage(WorkItemResponseMessage.WORKITEM_UPDATED)
   async updateWorkItem(
-    @CurrentAuth('workspaceId') workspaceId: string,
+    @CurrentAuth() auth: AuthContext,
     @Param('key') key: string,
     @Body() request: UpdateWorkItemRequest
   ): Promise<UpdateWorkItemResponse> {
     return this.updateWorkItemUseCase.execute({
-      workspaceId,
-      key,
       ...request,
+      workspaceId: auth.workspaceId!,
+      actorId: auth.userId,
+      key,
     })
   }
 
