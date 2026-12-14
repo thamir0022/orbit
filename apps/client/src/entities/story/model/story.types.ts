@@ -4,12 +4,15 @@ import type {
   WorkItemSummary,
 } from '@/entities/work-item'
 
-/** A Story is a Work Item whose type is STORY. */
-export type Story = WorkItemSummary
+/** Each story carries its owning team so project views can link across teams. */
+export interface Story extends WorkItemSummary {
+  readonly teamKey: string
+}
 
 export interface GetStoriesParams {
   readonly workspaceId: string
-  readonly teamKey: string
+  readonly scope: 'team' | 'project'
+  readonly scopeKey: string
   readonly page?: number
   readonly limit?: number
   readonly search?: string

@@ -25,6 +25,7 @@ interface AttachmentListProps {
 }
 const EMPTY_ATTACHMENTS: readonly FileAttachment[] = []
 
+/** Shows the attachment controls for the current workspace and target. */
 export function AttachmentList(props: AttachmentListProps) {
   const workspace = useWorkspace()
   return (
@@ -115,7 +116,7 @@ function AttachmentCollection({
             values={order.items.map((item) => item.id)}
             onReorder={order.reorder}
             className="flex flex-wrap gap-2"
-            aria-label="Project attachments"
+            aria-label="Attachment order"
           >
             {order.items.map((attachment) => (
               <AttachmentPill

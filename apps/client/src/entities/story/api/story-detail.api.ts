@@ -1,6 +1,9 @@
 import { httpClient } from '@/shared/api/config/http-client'
 import { API_ROUTES } from '@/shared/api/routes/api.routes'
 import type { WorkItemPriority, WorkItemStatus } from '@/entities/work-item'
+import type { UserSummary } from '@/shared/types/user-summary'
+
+/** Story detail includes the persisted assignee's identity for the editor. */
 export interface StoryDetail {
   id: string
   key: string
@@ -9,6 +12,7 @@ export interface StoryDetail {
   status: WorkItemStatus
   priority: WorkItemPriority | null
   storyPoints: number | null
+  assignee: Pick<UserSummary, 'id' | 'displayName'> | null
 }
 export interface StoryInput {
   title: string
@@ -16,12 +20,18 @@ export interface StoryInput {
   priority: WorkItemPriority | null
   storyPoints: number | null
   status?: WorkItemStatus
+  assigneeId?: string | null
 }
+/** Builds the team-scoped story collection or detail route. */
 export const storyPath = (teamKey: string, key?: string) =>
   API_ROUTES.TEAMS.STORIES(teamKey) + (key ? '/' + encodeURIComponent(key) : '')
-export async function getStory(key: string, signal?: AbortSignal) {
+export async function getStory(
+  teamKey: string,
+  key: string,
+  signal?: AbortSignal
+) {
   const { data } = await httpClient.get<{ workItem: StoryDetail }>(
-    API_ROUTES.WORK_ITEMS.BY_KEY(key),
+    storyPath(teamKey, key),
     { signal }
   )
   return data.workItem

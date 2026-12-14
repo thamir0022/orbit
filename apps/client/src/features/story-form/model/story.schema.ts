@@ -1,7 +1,9 @@
 import { z } from 'zod'
+/** Validates editable story fields, including an optional user assignment. */
 export const schema = z.object({
   title: z.string().trim().min(1, 'Enter a title').max(250),
   description: z.string().max(5000),
+  assigneeId: z.uuid().nullable(),
   priority: z.enum(['none', 'low', 'medium', 'high', 'urgent']),
   storyPoints: z
     .string()

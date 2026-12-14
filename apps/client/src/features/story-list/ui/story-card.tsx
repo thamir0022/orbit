@@ -50,8 +50,9 @@ const PRIORITY_STYLES: Record<
   },
 }
 
+/** Shows a linked story and its assignment on boards and small screens. */
 export function StoryCard({ story }: StoryCardProps) {
-  const assigneeName = story.assignee?.name ?? 'Unassigned'
+  const assigneeName = story.assignee?.displayName ?? 'Unassigned'
   const priority = story.priority ? PRIORITY_STYLES[story.priority] : null
   const PriorityIcon = priority?.icon
   const statusStyle = getStoryStatusStyle(story.status)
@@ -69,7 +70,7 @@ export function StoryCard({ story }: StoryCardProps) {
               id={titleId}
               className="line-clamp-2 text-sm font-medium leading-5"
             >
-              <StoryLink storyKey={story.key} title={story.title} />
+              <StoryLink story={story} />
             </h3>
           </div>
         </div>

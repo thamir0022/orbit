@@ -28,6 +28,7 @@ interface StoriesDataTableProps {
   readonly onSortingChange: OnChangeFn<SortingState>
 }
 
+/** Displays sortable story rows on desktop and story cards on mobile. */
 export function StoriesDataTable({
   stories,
   sorting,
@@ -54,7 +55,7 @@ export function StoriesDataTable({
       <div className="hidden md:block">
         <Table className="min-w-240 table-fixed">
           <TableCaption className="sr-only">
-            Team stories. Select a column heading to sort the table.
+            Stories. Select a column heading to sort the table.
           </TableCaption>
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (

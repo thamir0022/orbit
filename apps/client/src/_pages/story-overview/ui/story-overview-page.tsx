@@ -5,6 +5,10 @@ import { BackButton } from '@/shared/ui/back-button'
 import { useStoryEditor } from '@/features/edit-story/model/use-story-editor'
 import { useTeamRoute } from '@/widgets/team-route'
 import { StoryForm } from '@/features/story-form/ui/story-form'
+import { StorySubtasks } from '@/features/story-subtasks/ui/story-subtasks'
+import { useUser } from '@/entities/user/model/user.store'
+import { CommentDiscussion } from '@/features/comment-discussion'
+import { AttachmentList } from '@/features/file/ui/attachment-list'
 import { Button } from '@/shared/ui/button'
 import {
   DropdownMenu,
@@ -22,7 +26,10 @@ import {
   AlertDialogCancel,
   AlertDialogAction,
 } from '@/shared/ui/alert-dialog'
+
+/** Shows the story editor, subtasks, files and discussion for the route story. */
 export function StoryOverviewPage({ storyKey }: { storyKey: string }) {
+  const user = useUser()
   const {
     workspaceId,
     workspaceSlug,
@@ -71,7 +78,7 @@ export function StoryOverviewPage({ storyKey }: { storyKey: string }) {
       </div>
     )
   return (
-    <main className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-8">
+    <main className="mx-auto min-h-0 w-full max-w-5xl overflow-y-auto px-4 py-6 sm:px-8">
       <header className="mb-8 flex items-center justify-between gap-4 border-b pb-4">
         <div className="flex min-w-0 items-center gap-3">
           <BackButton title="Stories" fallbackHref={listPath} />
@@ -105,6 +112,23 @@ export function StoryOverviewPage({ storyKey }: { storyKey: string }) {
           await update.mutateAsync(input)
         }}
       />
+      {workspaceId && (
+        <div key={query.data.id} className="space-y-6">
+          <StorySubtasks
+            workspaceId={workspaceId}
+            teamKey={teamKey}
+            storyKey={storyKey}
+          />
+          <AttachmentList targetType="work_item" targetId={query.data.id} />
+          {user && (
+            <CommentDiscussion
+              workspaceId={workspaceId}
+              currentUserId={user.id}
+              target={{ type: 'work_item', id: query.data.id }}
+            />
+          )}
+        </div>
+      )}
       <AlertDialog
         open={confirm}
         onOpenChange={(value) => {

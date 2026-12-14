@@ -10,21 +10,33 @@ export interface WorkspaceMemberSummary {
   readonly avatarUrl: string | null
 }
 
-/** Loads every page so the picker can search the complete workspace directory. */
-export async function getWorkspaceMemberSummaries(): Promise<
-  WorkspaceMemberSummary[]
-> {
+/** Loads every matching page of public identities from the active workspace. */
+async function loadWorkspaceMemberSummaries(
+  status?: 'active',
+  signal?: AbortSignal
+) {
   const members: WorkspaceMemberSummary[] = []
   let page = 1
   let totalPages = 1
   do {
+    const params = { page, limit: 100, status }
     const { data } = await httpClient.get<{
       workspaceMembers: WorkspaceMemberSummary[]
       meta: { totalPages: number }
-    }>(`${API_ROUTES.WORKSPACES.MEMBERS.SUMMARIES}?page=${page}&limit=100`)
+    }>(API_ROUTES.WORKSPACES.MEMBERS.SUMMARIES, { params, signal })
     members.push(...data.workspaceMembers)
     totalPages = data.meta.totalPages
     page += 1
   } while (page <= totalPages)
   return members
+}
+
+/** Returns the complete directory used by team and project pickers. */
+export function getWorkspaceMemberSummaries() {
+  return loadWorkspaceMemberSummaries()
+}
+
+/** Returns active workspace members eligible to receive a story assignment. */
+export function getActiveWorkspaceMemberSummaries(signal: AbortSignal) {
+  return loadWorkspaceMemberSummaries('active', signal)
 }

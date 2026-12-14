@@ -30,9 +30,10 @@ export const WORK_ITEM_PRIORITIES = {
 export type WorkItemPriority =
   (typeof WORK_ITEM_PRIORITIES)[keyof typeof WORK_ITEM_PRIORITIES]
 
+/** User summary returned with a work item in list and board views. */
 export interface WorkItemAssigneeSummary {
   readonly id: string
-  readonly name: string
+  readonly displayName: string
   readonly avatarUrl?: string | null
 }
 
@@ -50,7 +51,6 @@ export interface WorkItemSummary {
   readonly title: string
   readonly status: WorkItemStatus
   readonly priority: WorkItemPriority | null
-  readonly assigneeId: string | null
   readonly assignee?: WorkItemAssigneeSummary | null
   readonly storyPoints: number | null
   readonly sprint?: WorkItemSprintSummary | null

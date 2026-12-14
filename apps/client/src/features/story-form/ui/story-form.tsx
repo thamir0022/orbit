@@ -3,6 +3,7 @@ import { useId, useState } from 'react'
 import { useForm, Controller } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { schema, type Values } from '../model/story.schema'
+import { StoryAssigneeField } from './story-assignee-field'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { Textarea } from '@/shared/ui/textarea'
@@ -19,6 +20,7 @@ import type {
   StoryDetail,
   StoryInput,
 } from '@/entities/story/api/story-detail.api'
+/** Creates or edits a story and saves explicit assignment changes with its details. */
 export function StoryForm({
   story,
   onSave,
@@ -35,12 +37,13 @@ export function StoryForm({
     control,
     handleSubmit,
     reset,
-    formState: { errors, isDirty },
+    formState: { errors, isDirty, dirtyFields },
   } = useForm<Values>({
     resolver: zodResolver(schema),
     defaultValues: {
       title: story?.title ?? '',
       description: story?.description ?? '',
+      assigneeId: story?.assignee?.id ?? null,
       priority: story?.priority ?? 'none',
       storyPoints: story?.storyPoints?.toString() ?? '',
       status: story?.status ?? 'backlog',
@@ -56,6 +59,7 @@ export function StoryForm({
         storyPoints:
           values.storyPoints === '' ? null : Number(values.storyPoints),
         ...(story ? { status: values.status } : {}),
+        ...(dirtyFields.assigneeId ? { assigneeId: values.assigneeId } : {}),
       })
       reset(values)
       setMessage('Changes saved')
@@ -91,6 +95,18 @@ export function StoryForm({
           />
           <FieldError errors={[errors.description]} />
         </Field>
+        <Controller
+          name="assigneeId"
+          control={control}
+          render={({ field }) => (
+            <StoryAssigneeField
+              id={id + 'assignee'}
+              value={field.value}
+              current={story?.assignee}
+              onChange={field.onChange}
+            />
+          )}
+        />
         <div className="grid gap-4 sm:grid-cols-3">
           {(['priority', ...(story ? (['status'] as const) : [])] as const).map(
             (name) => (

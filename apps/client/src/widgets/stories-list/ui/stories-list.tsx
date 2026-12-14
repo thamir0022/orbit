@@ -82,8 +82,9 @@ const STORIES_PER_PAGE = 12
 interface StoriesListProps {
   readonly workspaceId: string
   readonly workspaceSlug: string
-  readonly teamKey: string
-  readonly teamName: string
+  readonly scope: 'team' | 'project'
+  readonly scopeKey: string
+  readonly scopeName: string
 }
 
 function StoriesSkeleton() {
@@ -110,11 +111,88 @@ function StoriesSkeleton() {
   )
 }
 
+/** Selects the team whose stories appear in the browser. */
+function TeamPicker({
+  teamKey,
+  teamName,
+  workspaceSlug,
+}: {
+  teamKey: string
+  teamName: string
+  workspaceSlug: string
+}) {
+  const router = useRouter()
+  const teamsQuery = useTeamsQuery()
+  const teams = teamsQuery.data ?? []
+  const handleTeamChange = (team: TeamSummary | null) => {
+    if (!team || team.key === teamKey) {
+      return
+    }
+
+    router.push(`/${workspaceSlug}/teams/${team.key}/stories`)
+  }
+
+  return (
+    <Combobox
+      items={teams}
+      value={teams.find((team) => team.key === teamKey) ?? null}
+      onValueChange={handleTeamChange}
+      itemToStringValue={(team) => team.name}
+    >
+      <ComboboxTrigger
+        render={
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="h-8 max-w-full justify-start gap-2 px-2 text-muted-foreground"
+            aria-label={`Select team: ${teamName}`}
+            aria-busy={teamsQuery.isPending}
+          >
+            <ComboboxValue placeholder="Select a team">
+              <span className="truncate">{teamName}</span>
+            </ComboboxValue>
+          </Button>
+        }
+      />
+
+      <ComboboxContent align="start" side="bottom" className="w-72">
+        <div className="p-2">
+          <ComboboxInput
+            placeholder="Search teams..."
+            showTrigger={false}
+            showClear
+            className="h-8"
+            autoComplete="off"
+            aria-label="Search workspace teams"
+          />
+        </div>
+        <ComboboxEmpty>No teams found.</ComboboxEmpty>
+        <ComboboxList className="max-h-60 overflow-y-auto">
+          {(team) => (
+            <ComboboxItem key={team.key} value={team}>
+              <Avatar aria-hidden="true" className="size-6">
+                <AvatarImage src={team.avatarUrl} alt="" />
+                <AvatarFallback className="text-[10px]">
+                  {getInitials(team.name) ?? 'TM'}
+                </AvatarFallback>
+              </Avatar>
+              <span className="truncate">{team.name}</span>
+            </ComboboxItem>
+          )}
+        </ComboboxList>
+      </ComboboxContent>
+    </Combobox>
+  )
+}
+
+/** Browses team or project stories with shared filters, pagination, table, and board. */
 export function StoriesList({
   workspaceId,
   workspaceSlug,
-  teamKey,
-  teamName,
+  scope,
+  scopeKey,
+  scopeName,
 }: StoriesListProps) {
   const pathname = usePathname()
   const router = useRouter()
@@ -129,15 +207,14 @@ export function StoriesList({
     readonly WorkItemPriority[]
   >([])
   const deferredSearch = useDeferredValue(search.trim())
-  const teamsQuery = useTeamsQuery()
-  const teams = teamsQuery.data ?? []
   const sort = sorting[0]
   const sortField: StorySortField | undefined =
     sort && isStorySortField(sort.id) ? sort.id : undefined
 
   const storiesQuery = useStoriesQuery({
     workspaceId,
-    teamKey,
+    scope,
+    scopeKey,
     page,
     limit: STORIES_PER_PAGE,
     search: deferredSearch || undefined,
@@ -221,14 +298,6 @@ export function StoriesList({
     })
   }
 
-  const handleTeamChange = (team: TeamSummary | null) => {
-    if (!team || team.key === teamKey) {
-      return
-    }
-
-    router.push(`/${workspaceSlug}/teams/${team.key}/stories`)
-  }
-
   return (
     <section
       aria-labelledby="stories-heading"
@@ -236,56 +305,17 @@ export function StoriesList({
     >
       <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <Combobox
-            items={teams}
-            value={teams.find((team) => team.key === teamKey) ?? null}
-            onValueChange={handleTeamChange}
-            itemToStringValue={(team) => team.name}
-          >
-            <ComboboxTrigger
-              render={
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="h-8 max-w-full justify-start gap-2 px-2 text-muted-foreground"
-                  aria-label={`Select team: ${teamName}`}
-                  aria-busy={teamsQuery.isPending}
-                >
-                  <ComboboxValue placeholder="Select a team">
-                    <span className="truncate">{teamName}</span>
-                  </ComboboxValue>
-                </Button>
-              }
+          {scope === 'team' ? (
+            <TeamPicker
+              teamKey={scopeKey}
+              teamName={scopeName}
+              workspaceSlug={workspaceSlug}
             />
-
-            <ComboboxContent align="start" side="bottom" className="w-72">
-              <div className="p-2">
-                <ComboboxInput
-                  placeholder="Search teams..."
-                  showTrigger={false}
-                  showClear
-                  className="h-8"
-                  autoComplete="off"
-                  aria-label="Search workspace teams"
-                />
-              </div>
-              <ComboboxEmpty>No teams found.</ComboboxEmpty>
-              <ComboboxList className="max-h-60 overflow-y-auto">
-                {(team) => (
-                  <ComboboxItem key={team.key} value={team}>
-                    <Avatar aria-hidden="true" className="size-6">
-                      <AvatarImage src={team.avatarUrl} alt="" />
-                      <AvatarFallback className="text-[10px]">
-                        {getInitials(team.name) ?? 'TM'}
-                      </AvatarFallback>
-                    </Avatar>
-                    <span className="truncate">{team.name}</span>
-                  </ComboboxItem>
-                )}
-              </ComboboxList>
-            </ComboboxContent>
-          </Combobox>
+          ) : (
+            <span className="truncate text-sm text-muted-foreground">
+              {scopeName}
+            </span>
+          )}
 
           <div className="flex items-center gap-2">
             <ChevronRight
@@ -470,7 +500,12 @@ export function StoriesList({
               Refreshing stories
             </span>
           ) : null}
-          <CreateStoryDialog teamKey={teamKey} workspaceSlug={workspaceSlug} />
+          {scope === 'team' && (
+            <CreateStoryDialog
+              teamKey={scopeKey}
+              workspaceSlug={workspaceSlug}
+            />
+          )}
         </div>
       </div>
 
@@ -549,7 +584,9 @@ export function StoriesList({
             <EmptyDescription>
               {hasFilters
                 ? 'Try changing your search or filters.'
-                : 'Stories created for this team will appear here.'}
+                : scope === 'project'
+                  ? 'Stories linked to this project will appear here.'
+                  : 'Stories created for this team will appear here.'}
             </EmptyDescription>
           </EmptyHeader>
           {hasFilters ? (

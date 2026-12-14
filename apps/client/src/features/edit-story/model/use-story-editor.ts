@@ -22,10 +22,10 @@ export function useStoryEditor({
 }) {
   const router = useRouter()
   const client = useQueryClient()
-  const key = ['stories', 'detail', workspaceId, teamKey, storyKey] as const
+  const key = storyQueryKeys.detail(workspaceId, teamKey, storyKey)
   const query = useQuery({
     queryKey: key,
-    queryFn: ({ signal }) => getStory(storyKey, signal),
+    queryFn: ({ signal }) => getStory(teamKey, storyKey, signal),
     enabled: enabled,
   })
   const update = useMutation({

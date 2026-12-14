@@ -124,6 +124,7 @@ function PriorityContent({
   )
 }
 
+/** Builds the shared columns for team and project story tables. */
 export const createStoryColumns = () =>
   columnHelper.columns([
     columnHelper.accessor('title', {
@@ -141,7 +142,7 @@ export const createStoryColumns = () =>
               </AvatarFallback>
             </Avatar>
             <div className="min-w-0 flex-1">
-              <StoryLink storyKey={story.key} title={story.title} />
+              <StoryLink story={story} />
             </div>
           </div>
         )
@@ -177,37 +178,40 @@ export const createStoryColumns = () =>
         <PriorityContent priority={getValue<WorkItemPriority | null>()} />
       ),
     }),
-    columnHelper.accessor((story) => story.assignee?.name ?? 'Unassigned', {
-      id: 'assignee',
-      enableSorting: false,
-      header: 'Assignee',
-      cell: ({ row }) => {
-        const assignee = row.original.assignee
+    columnHelper.accessor(
+      (story) => story.assignee?.displayName ?? 'Unassigned',
+      {
+        id: 'assignee',
+        enableSorting: false,
+        header: 'Assignee',
+        cell: ({ row }) => {
+          const assignee = row.original.assignee
 
-        if (!assignee) {
+          if (!assignee) {
+            return (
+              <div className="flex min-w-0 items-center text-muted-foreground">
+                <span className="text-sm">Unassigned</span>
+              </div>
+            )
+          }
+
           return (
-            <div className="flex min-w-0 items-center text-muted-foreground">
-              <span className="text-sm">Unassigned</span>
+            <div className="flex min-w-32 items-center gap-2">
+              <Avatar className="size-6">
+                <AvatarImage
+                  src={assignee.avatarUrl ?? undefined}
+                  alt={assignee.displayName}
+                />
+                <AvatarFallback className="text-[10px]">
+                  {getInitials(assignee.displayName)}
+                </AvatarFallback>
+              </Avatar>
+              <span className="truncate text-sm">{assignee.displayName}</span>
             </div>
           )
-        }
-
-        return (
-          <div className="flex min-w-32 items-center gap-2">
-            <Avatar className="size-6">
-              <AvatarImage
-                src={assignee.avatarUrl ?? undefined}
-                alt={assignee.name}
-              />
-              <AvatarFallback className="text-[10px]">
-                {getInitials(assignee.name)}
-              </AvatarFallback>
-            </Avatar>
-            <span className="truncate text-sm">{assignee.name}</span>
-          </div>
-        )
-      },
-    }),
+        },
+      }
+    ),
     columnHelper.accessor('storyPoints', {
       id: 'storyPoints',
       enableSorting: true,

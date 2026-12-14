@@ -32,6 +32,7 @@ function TeamStoriesPageSkeleton() {
   )
 }
 
+/** Resolves the active team before opening its story browser. */
 export function StoriesPage() {
   const {
     workspaceId,
@@ -95,8 +96,10 @@ export function StoriesPage() {
     <StoriesList
       workspaceId={workspaceId}
       workspaceSlug={workspaceSlug}
-      teamKey={team.key}
-      teamName={team.name}
+      key={workspaceId + '/' + team.key}
+      scope="team"
+      scopeKey={team.key}
+      scopeName={team.name}
     />
   )
 }

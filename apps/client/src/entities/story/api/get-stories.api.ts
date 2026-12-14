@@ -11,9 +11,10 @@ function serializeArrayParam(values?: readonly string[]): string | undefined {
   return values?.length ? values.join(',') : undefined
 }
 
-/** Fetches stories for a team. */
+/** Fetches one filtered page of stories for the selected team or project. */
 export async function getStories({
-  teamKey,
+  scope,
+  scopeKey,
   page,
   limit,
   search,
@@ -24,7 +25,9 @@ export async function getStories({
   signal,
 }: GetStoriesApiParams): Promise<GetStoriesResponse> {
   const { data } = await httpClient.get<GetStoriesResponse>(
-    API_ROUTES.TEAMS.STORIES(teamKey),
+    scope === 'team'
+      ? API_ROUTES.TEAMS.STORIES(scopeKey)
+      : API_ROUTES.PROJECTS.BY_KEY(scopeKey) + '/stories',
     {
       params: {
         page,

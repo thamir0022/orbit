@@ -10,9 +10,7 @@ import {
   Settings2,
   Target,
 } from 'lucide-react'
-import Link from 'next/link'
-import { BackButton } from '@/shared/ui/back-button'
-import { usePathname } from 'next/navigation'
+import { ProjectNavigation } from './project-navigation'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 
 import { ProjectLeadField } from '@/entities/project/ui/project-lead-field'
@@ -36,7 +34,6 @@ import { Field, FieldError, FieldLabel } from '@/shared/ui/field'
 import { SearchableSelect } from '@/shared/ui/searchable-select'
 import { Input } from '@/shared/ui/input'
 import { ScrollArea } from '@/shared/ui/scroll-area'
-import { Spinner } from '@/shared/ui/spinner'
 import { ProjectDescriptionEditor } from '@/entities/project/ui/project-description-editor'
 
 import { useUpdateProjectMutation } from '../model/use-update-project.mutation'
@@ -48,8 +45,6 @@ import {
 
 import {
   buildFieldUpdateInput,
-  getProjectOverviewPath,
-  getProjectUserStoriesPath,
   getUpdateProjectDefaultValues,
 } from '../lib/update-project.utils'
 
@@ -98,11 +93,11 @@ const projectProperties = [
   },
 ] as const
 
+/** Edits project properties and connects the overview to related work. */
 export const UpdateProjectForm = ({ project }: UpdateProjectFormProps) => {
   const workspace = useWorkspace()
   const user = useUser()
   const updateProject = useUpdateProjectMutation()
-  const pathname = usePathname()
   const leadId = useId()
   const defaultValues = useMemo(
     () => getUpdateProjectDefaultValues(project),
@@ -128,16 +123,6 @@ export const UpdateProjectForm = ({ project }: UpdateProjectFormProps) => {
     reset(defaultValues)
     lastSavedValuesRef.current = defaultValues
   }, [defaultValues, reset])
-  const overviewPath = workspace?.slug
-    ? getProjectOverviewPath(workspace.slug, project.key)
-    : '#'
-  const userStoriesPath = workspace?.slug
-    ? getProjectUserStoriesPath(workspace.slug, project.key)
-    : '#'
-  const isOverviewActive =
-    pathname === overviewPath || pathname.endsWith('/overview')
-  const isUserStoriesActive =
-    pathname === userStoriesPath || pathname.endsWith('/user-stories')
   const saveField = async (
     field: keyof UpdateProjectFormValues,
     value: UpdateProjectFormValues[keyof UpdateProjectFormValues]
@@ -228,52 +213,14 @@ export const UpdateProjectForm = ({ project }: UpdateProjectFormProps) => {
   const targetEndDateId = useId()
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-      {/* Project navigation */}
-      <div className="mb-4 shrink-0">
-        <div>
-          <BackButton
-            title="Projects"
-            fallbackHref={
-              workspace?.slug ? `/${workspace.slug}/projects` : undefined
-            }
-          />
-        </div>
-        {/* Project sections */}
-        <nav
-          aria-label="Project navigation"
-          className="mt-3 flex items-center gap-1"
-        >
-          <Button
-            asChild
-            variant={isOverviewActive ? 'secondary' : 'ghost'}
-            size="sm"
-            className="h-8 rounded-full px-3"
-            aria-current={isOverviewActive ? 'page' : undefined}
-          >
-            <Link href={overviewPath}>Overview</Link>
-          </Button>
-          <Button
-            asChild
-            variant={isUserStoriesActive ? 'secondary' : 'ghost'}
-            size="sm"
-            className="h-8 rounded-full px-3"
-            aria-current={isUserStoriesActive ? 'page' : undefined}
-          >
-            <Link href={userStoriesPath}>Stories</Link>
-          </Button>
-          <div className="ml-auto flex items-center gap-2">
-            {updateProject.isPending && (
-              <span
-                className="flex items-center gap-1.5 text-xs"
-                aria-live="polite"
-              >
-                <Spinner className="size-3" aria-hidden="true" />
-                Saving…
-              </span>
-            )}
-          </div>
-        </nav>
-      </div>
+      {workspace && (
+        <ProjectNavigation
+          active="overview"
+          workspaceSlug={workspace.slug}
+          projectKey={project.key}
+          saving={updateProject.isPending}
+        />
+      )}
       <section aria-label="Project overview" className="min-h-0 min-w-0 flex-1">
         <Card className="h-full w-full gap-0 rounded-2xl py-0 shadow-sm">
           <ScrollArea className="min-h-0 flex-1">
