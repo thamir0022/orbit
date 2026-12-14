@@ -1,8 +1,9 @@
 import { NextResponse, type NextRequest } from 'next/server'
+import { getInvitationToken } from '@/entities/invite/model/invitation-token'
 
 const GUEST_ONLY_ROUTES = ['/sign-in', '/sign-up', '/password-reset'] as const
 
-const PUBLIC_ROUTES = ['/invite'] as const
+const PUBLIC_ROUTES = ['/invite', '/oauth'] as const
 
 const AUTH_REDIRECT_URL = '/workspaces'
 const SIGN_IN_URL = '/sign-in'
@@ -33,7 +34,10 @@ export function proxy(request: NextRequest) {
   const isGuestOnlyRoute = isMatchedPath(pathname, GUEST_ONLY_ROUTES)
 
   if (isGuestOnlyRoute) {
-    if (isAuthenticated) {
+    const switchingInviteAccount =
+      (pathname === '/sign-in' || pathname === '/sign-up') &&
+      getInvitationToken(request.nextUrl.searchParams.get('invite'))
+    if (isAuthenticated && !switchingInviteAccount) {
       return NextResponse.redirect(new URL(AUTH_REDIRECT_URL, request.url))
     }
 
@@ -46,7 +50,7 @@ export function proxy(request: NextRequest) {
   if (!isAuthenticated) {
     const signInUrl = new URL(SIGN_IN_URL, request.url)
 
-    signInUrl.searchParams.set('redirecturl', pathname)
+    signInUrl.searchParams.set('redirecturl', pathname + request.nextUrl.search)
 
     return NextResponse.redirect(signInUrl)
   }

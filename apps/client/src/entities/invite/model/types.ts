@@ -24,3 +24,13 @@ export interface CreateWorkspaceInvitationResponse {
   email: string
   expiresAt: Date
 }
+
+export interface InvitationPreview {
+  workspaceName: string
+  workspaceSlug: string
+  workspaceLogoUrl: string | null
+  inviterName: string
+  roleName: string
+  expiresAt: string
+  action: 'SIGN_IN' | 'SIGN_UP'
+}

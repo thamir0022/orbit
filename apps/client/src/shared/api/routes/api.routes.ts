@@ -53,6 +53,8 @@ export const API_ROUTES = {
     GET_ALL_INVITATION: '/workspaces/invitation/',
     GET_INVITATION: (token: string) => `/workspaces/invite/${token}`,
     ACCEPT_INVITATION: (token: string) => `/workspaces/invite/${token}/accept`,
+    DECLINE_INVITATION: (token: string) =>
+      `/workspaces/invite/${token}/decline`,
   },
 
   PROJECTS: {

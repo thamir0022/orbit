@@ -1,1 +1,1 @@
-export { SignUpPage } from './ui/SignUpPage'
+export { SignUpPage, type SignUpPageProps } from './ui/SignUpPage'

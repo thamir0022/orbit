@@ -2,6 +2,7 @@
 
 import { useForm, Controller } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
+import { toast } from 'sonner'
 
 import { Button } from '@/shared/ui/button'
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/shared/ui/field'
@@ -16,9 +17,13 @@ import {
 import PasswordField from '@/shared/ui/PasswordField'
 import { useCompleteRegistrationMutation } from '../../api/complete-registration.mutation'
 
-export function CompleteRegistrationStep() {
-  // 1. Pull the navigation action from the store
-  const { registrationToken, invitationToken } = useSignUpStore()
+export function CompleteRegistrationStep({
+  invitationToken,
+}: {
+  invitationToken: string
+}) {
+  const registrationToken = useSignUpStore((state) => state.registrationToken)
+  const reset = useSignUpStore((state) => state.reset)
 
   // 2. Initialize the form with Zod validation
   const form = useForm<ProfileStepData>({
@@ -32,17 +37,31 @@ export function CompleteRegistrationStep() {
   })
 
   // 3. Initialize TanStack Query mutation
-  const { mutate: setupProfile, isPending } = useCompleteRegistrationMutation()
+  const {
+    mutate: setupProfile,
+    isPending,
+    error,
+  } = useCompleteRegistrationMutation()
 
   // 4. Delegate submission to the mutation
   function onSubmit(data: ProfileStepData) {
-    setupProfile({
-      firstName: data.firstName,
-      lastName: data.lastName,
-      password: data.password,
-      registrationToken,
-      invitationToken,
-    })
+    setupProfile(
+      {
+        firstName: data.firstName,
+        lastName: data.lastName,
+        password: data.password,
+        registrationToken,
+        invitationToken,
+      },
+      {
+        onSuccess: (res) => {
+          toast.success(res.message)
+          window.location.replace(
+            `/${encodeURIComponent(res.data.slug)}/overview`
+          )
+        },
+      }
+    )
   }
 
   return (
@@ -135,13 +154,21 @@ export function CompleteRegistrationStep() {
             )}
           />
 
+          {error && (
+            <div className="space-y-2">
+              <FieldError>{error.message}</FieldError>
+              <Button type="button" variant="outline" onClick={reset}>
+                Start sign-up again
+              </Button>
+            </div>
+          )}
           <Button
             type="submit"
             form="create-account-form"
             className="w-full py-6 cursor-pointer max-sm:font-bold font-medium"
             isLoading={isPending}
           >
-            Create Account
+            Create account and join workspace
           </Button>
         </FieldGroup>
       </form>

@@ -43,7 +43,12 @@ export function SignUpVerifyStep() {
   })
 
   // 3. Initialize API mutation, passing the success action
-  const { mutate: verifyOtp, isPending } = useSignUpVerifyMutation((token) => {
+  const {
+    mutate: verifyOtp,
+    isPending,
+    error: verifyError,
+    reset: clearVerifyError,
+  } = useSignUpVerifyMutation((token) => {
     setRegistrationToken(token)
     nextStep()
   })
@@ -52,16 +57,21 @@ export function SignUpVerifyStep() {
   function onSubmit(data: OtpStepData) {
     if (!email) return // Safety check, though FSD routing usually guards this
 
+    clearResendError()
     verifyOtp({ email, code: data.code })
   }
 
-  const { mutate: resendOtp, isPending: isResendOtpPending } =
-    useResendEmailVerificationOtpMutation()
+  const {
+    mutate: resendOtp,
+    isPending: isResendOtpPending,
+    error: resendError,
+    reset: clearResendError,
+  } = useResendEmailVerificationOtpMutation()
 
   const handleResend = () => {
     if (!email) return prevStep()
-    resendOtp({ email })
-    resetTimer()
+    clearVerifyError()
+    resendOtp({ email }, { onSuccess: () => resetTimer() })
   }
 
   return (
@@ -117,6 +127,9 @@ export function SignUpVerifyStep() {
             )}
           />
 
+          {(verifyError || resendError) && (
+            <FieldError>{(verifyError || resendError)?.message}</FieldError>
+          )}
           <Button
             type="submit"
             form="verify-otp-form"

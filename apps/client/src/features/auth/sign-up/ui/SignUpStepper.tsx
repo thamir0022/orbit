@@ -6,16 +6,25 @@ import { SignUpInitiateStep } from './steps/SignUpInitiateStep'
 import { SignUpVerifyStep } from './steps/SignUpVerifyStep'
 import { SignUpDetailsStep } from './steps/SignUpDetailsStep'
 import { SignUpCompleteStep } from './steps/SignUpComplete'
+import { CompleteRegistrationStep } from './steps/CompleteRegistrationStep'
 
-export function SignUpStepper() {
+export function SignUpStepper({
+  invitationToken,
+}: {
+  invitationToken: string | null
+}) {
   const currentStep = useSignUpStore((state) => state.currentStep)
 
   return (
     <Stepper currentStep={currentStep}>
-      <SignUpInitiateStep />
+      <SignUpInitiateStep invitationToken={invitationToken} />
       <SignUpVerifyStep />
-      <SignUpDetailsStep />
-      <SignUpCompleteStep />
+      {invitationToken ? (
+        <CompleteRegistrationStep invitationToken={invitationToken} />
+      ) : (
+        <SignUpDetailsStep />
+      )}
+      {!invitationToken && <SignUpCompleteStep />}
     </Stepper>
   )
 }

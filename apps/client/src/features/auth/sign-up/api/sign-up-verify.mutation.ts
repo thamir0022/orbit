@@ -15,7 +15,8 @@ interface VerifyOtpResponse {
 async function signUpVerifyApi(data: VerifyOtpPayload) {
   const res = await httpClient.post<VerifyOtpResponse>(
     API_ROUTES.AUTH.SIGN_UP_VERIFY,
-    data
+    data,
+    { skipAuthHandling: true }
   )
   return res
 }

@@ -6,7 +6,9 @@ import { httpClient } from '@/shared/api/config/http-client'
 
 // Pure API function (could also be extracted to a separate file)
 async function signUpInitiateApi(data: EmailStepData) {
-  const res = await httpClient.post(API_ROUTES.AUTH.SIGN_UP_INITIATE, data)
+  const res = await httpClient.post(API_ROUTES.AUTH.SIGN_UP_INITIATE, data, {
+    skipAuthHandling: true,
+  })
   return res
 }
 

@@ -14,6 +14,7 @@ const GUEST_ROUTES = [
   '/sign-up',
   '/password-reset',
   '/invite',
+  '/oauth',
 ] as const
 
 interface GlobalSessionProviderProps {

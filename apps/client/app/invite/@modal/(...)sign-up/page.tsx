@@ -1,5 +1,5 @@
-import { SignUpModal } from '@/features/auth/sign-up'
+import { SignUpPage, type SignUpPageProps } from '@/_pages/auth/sign-up'
 
-export default function SignUp() {
-  return <SignUpModal />
+export default function SignUp({ searchParams }: SignUpPageProps) {
+  return <SignUpPage searchParams={searchParams} modal />
 }

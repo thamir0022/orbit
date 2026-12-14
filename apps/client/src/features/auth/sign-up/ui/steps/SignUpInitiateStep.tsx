@@ -18,7 +18,11 @@ import { useSignUpStore } from '../../model/sign-up.store'
 import { useSignUpMutation } from '../../api/sign-up-initiate.mutation'
 import OrbitLogo from '@/shared/ui/orbit-logo'
 
-export function SignUpInitiateStep() {
+export function SignUpInitiateStep({
+  invitationToken,
+}: {
+  invitationToken: string | null
+}) {
   // 1. Pull what we need from our global step store
   const nextStep = useSignUpStore((state) => state.nextStep)
   const setEmail = useSignUpStore((state) => state.setEmail)
@@ -33,7 +37,11 @@ export function SignUpInitiateStep() {
   })
 
   // 3. Initialize the mutation, passing the success behavior
-  const { mutate: sendOtp, isPending } = useSignUpMutation(() => {
+  const {
+    mutate: sendOtp,
+    isPending,
+    error,
+  } = useSignUpMutation(() => {
     // When the API succeeds, save the email to state and advance the UI
     setEmail(form.getValues('email'))
     nextStep()
@@ -81,6 +89,7 @@ export function SignUpInitiateStep() {
           />
         </FieldGroup>
 
+        {error && <FieldError>{error.message}</FieldError>}
         <Button
           className="w-full py-6 cursor-pointer"
           type="submit"
@@ -92,7 +101,9 @@ export function SignUpInitiateStep() {
         <AuthFooter
           text="Already have an account?"
           linkText="Sign In"
-          href="/sign-in"
+          href={
+            invitationToken ? `/sign-in?invite=${invitationToken}` : '/sign-in'
+          }
         />
       </form>
     </Step>

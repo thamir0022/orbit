@@ -8,5 +8,7 @@ interface ResendEmailVerificationOtpPayload {
 export const resendEmailVerificationOtpApi = async (
   payload: ResendEmailVerificationOtpPayload
 ) => {
-  return await httpClient.post(API_ROUTES.AUTH.SIGN_UP_OTP_RESEND, payload)
+  return await httpClient.post(API_ROUTES.AUTH.SIGN_UP_OTP_RESEND, payload, {
+    skipAuthHandling: true,
+  })
 }

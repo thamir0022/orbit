@@ -7,18 +7,14 @@ import { Button } from '@/shared/ui/button'
 import { Card, CardContent } from '@/shared/ui/card'
 import { Separator } from '@/shared/ui/separator'
 import OrbitLogo from '@/shared/ui/orbit-logo'
+import type { InvitationPreview } from '@/entities/invite'
+import type { ReactNode } from 'react'
 
 interface InvitationPageProps {
-  invitation: {
-    workspaceName: string
-    workspaceSlug: string
-    workspaceLogoUrl: string | null
-    inviterName: string
-    roleName: string
-    expiresAt: string
-    action: 'SIGN_IN' | 'SIGN_UP'
-  }
-
+  invitation: InvitationPreview
+  pending: boolean
+  continueLabel: string
+  children: ReactNode
   onContinue: () => void
   onDecline: () => void
 }
@@ -27,6 +23,9 @@ export function InvitationCard({
   invitation,
   onContinue,
   onDecline,
+  pending,
+  continueLabel,
+  children,
 }: InvitationPageProps) {
   return (
     <Card className="w-full max-w-md border-border shadow-sm">
@@ -102,13 +101,24 @@ export function InvitationCard({
 
         {/* Actions */}
         <div className="space-y-3">
-          <Button className="w-full" size="lg" onClick={onContinue}>
-            Continue
+          <Button
+            className="w-full"
+            size="lg"
+            disabled={pending}
+            onClick={onContinue}
+          >
+            {continueLabel}
           </Button>
 
-          <Button variant="ghost" className="w-full" onClick={onDecline}>
+          <Button
+            variant="ghost"
+            className="w-full"
+            disabled={pending}
+            onClick={onDecline}
+          >
             Decline invitation
           </Button>
+          {children}
         </div>
       </CardContent>
     </Card>

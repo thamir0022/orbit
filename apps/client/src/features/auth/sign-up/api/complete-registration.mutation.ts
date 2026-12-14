@@ -1,5 +1,4 @@
 import { useMutation } from '@tanstack/react-query'
-import { toast } from 'sonner'
 import type { ProfileStepData } from '../model/sign-up-details.schema'
 import { API_ROUTES } from '@/shared/api/routes/api.routes'
 import { httpClient } from '@/shared/api/config/http-client'
@@ -10,18 +9,16 @@ type SetupProfilePayload = Omit<ProfileStepData, 'confirmPassword'> & {
   invitationToken: string
 }
 
-async function signUpDetailsApi(data: SetupProfilePayload) {
-  const res = await httpClient.post(API_ROUTES.AUTH.COMPLETE_REGISTRATION, data)
-  return res
+async function completeRegistration(data: SetupProfilePayload) {
+  return httpClient.post<{ slug: string }>(
+    API_ROUTES.AUTH.COMPLETE_REGISTRATION,
+    data,
+    { skipAuthHandling: true }
+  )
 }
 
 export function useCompleteRegistrationMutation() {
   return useMutation({
-    mutationFn: signUpDetailsApi,
-    onSuccess: (data) => {
-      if (data.success) {
-        toast.success(data.message)
-      }
-    },
+    mutationFn: completeRegistration,
   })
 }

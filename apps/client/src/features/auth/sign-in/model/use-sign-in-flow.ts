@@ -9,6 +9,8 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { SignInFormData, signInSchema } from '../model/sign-in.schema'
 import { useSignInMutation } from './sign-in.mutation'
 import type { WorkspaceListItem } from '@/entities/workspace'
+import { getInvitationToken } from '@/entities/invite/model/invitation-token'
+import { getReturnPath } from './return-path'
 
 type Step = 'email' | 'password'
 
@@ -31,7 +33,8 @@ export function useSignInFlow() {
     mode: 'onTouched',
   })
 
-  const redirectUrl = searchParams.get('redirecturl')
+  const invitationToken = getInvitationToken(searchParams.get('invite'))
+  const redirectUrl = getReturnPath(searchParams.get('redirecturl'))
 
   const submitEmail = async () => {
     const isValid = await form.trigger('email')
@@ -67,9 +70,10 @@ export function useSignInFlow() {
 
         const workspaceList = res.data.workspaces ?? []
 
-        if (redirectUrl) {
-          router.replace(redirectUrl)
-        }
+        // Reload the invitation with the new session and discard cached account data.
+        if (invitationToken)
+          return window.location.replace(`/invite/${invitationToken}`)
+        if (redirectUrl) return router.replace(redirectUrl)
 
         if (workspaceList.length === 0) {
           router.replace('/workspaces/new')
@@ -104,6 +108,7 @@ export function useSignInFlow() {
     state: {
       step,
       direction,
+      invitationToken,
       isSigningIn,
       workspaces,
       isWorkspaceSelectionOpen: workspaces.length > 1,

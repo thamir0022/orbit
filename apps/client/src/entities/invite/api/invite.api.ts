@@ -14,10 +14,18 @@ export async function createWorkspaceInvitation(
   )
 }
 
-// export async function getWorkspaceInvitations(
-//   workspaceId: string
-// ): Promise<WorkspaceInvitation[]> {
-//   const {data} = await httpClient.get(API_ROUTES.WORKSPACES.GET_ALL_INVITATION)
+export function acceptInvitation(token: string) {
+  return httpClient.post<{ workspaceSlug: string }>(
+    API_ROUTES.WORKSPACES.ACCEPT_INVITATION(token),
+    undefined,
+    { skipAuthHandling: true }
+  )
+}
 
-//   return data.
-// }
+export function declineInvitation(token: string) {
+  return httpClient.post<void>(
+    API_ROUTES.WORKSPACES.DECLINE_INVITATION(token),
+    undefined,
+    { skipAuthHandling: true }
+  )
+}

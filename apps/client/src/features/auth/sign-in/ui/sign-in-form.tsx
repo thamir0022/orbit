@@ -13,6 +13,14 @@ import { SignInStepPassword } from './sign-in-step-password'
 import { WorkspaceSelectionDialog } from '@/widgets/workspace'
 
 export function SignInForm() {
+  return (
+    <React.Suspense fallback={<p role="status">Loading sign-in…</p>}>
+      <SignInFormContent />
+    </React.Suspense>
+  )
+}
+
+function SignInFormContent() {
   const { state, form, actions } = useSignInFlow()
 
   const { step, direction, isSigningIn, workspaces, isWorkspaceSelectionOpen } =
@@ -50,7 +58,10 @@ export function SignInForm() {
                   direction={direction}
                   className="w-full [grid-area:stack]"
                 >
-                  <SignInStepEmail control={form.control} />
+                  <SignInStepEmail
+                    control={form.control}
+                    invitationToken={state.invitationToken}
+                  />
                 </SlideWrapper>
               )}
 

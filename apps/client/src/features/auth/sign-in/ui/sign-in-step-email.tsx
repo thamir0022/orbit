@@ -10,8 +10,10 @@ import { AuthFooter } from '../../ui/AuthFooter'
 
 export function SignInStepEmail({
   control,
+  invitationToken,
 }: {
   control: Control<SignInFormData>
+  invitationToken: string | null
 }) {
   return (
     <div className="space-y-2">
@@ -45,7 +47,9 @@ export function SignInStepEmail({
       <AuthFooter
         text="Don't have an account?"
         linkText="Sign Up"
-        href="/sign-up"
+        href={
+          invitationToken ? `/sign-up?invite=${invitationToken}` : '/sign-up'
+        }
       />
     </div>
   )
