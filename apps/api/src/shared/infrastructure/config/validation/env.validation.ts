@@ -199,7 +199,15 @@ export class EnvironmentVariables {
   @IsNotEmpty()
   OBSERVE_APP_SECRET!: string
 
+  /** Optional test merchant key. The sandbox validator verifies all three settings together. */
+  declare RAZORPAY_TEST_KEY_ID?: string
+  /** Server-side API secret used to authenticate sandbox requests and Checkout confirmations. */
+  declare RAZORPAY_TEST_KEY_SECRET?: string
+  /** Independent signing secret for sandbox webhook deliveries. */
+  declare RAZORPAY_TEST_WEBHOOK_SECRET?: string
+
   // File Storage
+
   @IsDefined()
   @IsString()
   @IsNotEmpty()

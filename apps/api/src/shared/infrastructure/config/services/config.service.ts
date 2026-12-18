@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common'
+import { readRazorpaySandboxConfig } from '../validation/razorpay-sandbox.config'
 import { ConfigService } from '@nestjs/config'
 import { Environment, EnvironmentVariables } from '../validation/env.validation'
 import { IMongoConfig, IAppConfig } from '@/shared/infrastructure'
@@ -25,6 +26,21 @@ export class AppConfigService
 
   get nodeEnv(): string {
     return this.configService.get('NODE_ENV')
+  }
+
+  /** Resolves optional, server-only payment credentials for the test merchant. */
+  get razorpaySandbox() {
+    return readRazorpaySandboxConfig({
+      RAZORPAY_TEST_KEY_ID: this.configService.get<string>(
+        'RAZORPAY_TEST_KEY_ID'
+      ),
+      RAZORPAY_TEST_KEY_SECRET: this.configService.get<string>(
+        'RAZORPAY_TEST_KEY_SECRET'
+      ),
+      RAZORPAY_TEST_WEBHOOK_SECRET: this.configService.get<string>(
+        'RAZORPAY_TEST_WEBHOOK_SECRET'
+      ),
+    })
   }
 
   get port(): number {

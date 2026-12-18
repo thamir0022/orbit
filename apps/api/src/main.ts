@@ -17,6 +17,7 @@ async function bootstrap() {
   const logger = new Logger('Bootstrap')
   const app = await NestFactory.create(AppModule, {
     instrument: ObserveInstrument,
+    rawBody: true,
   })
 
   const config = app.get<IAppConfig>(APP_CONFIG)

@@ -13,7 +13,6 @@ import {
   SUBSCRIPTION_PLAN_REPOSITORY,
   type ISubscriptionPlanRepository,
 } from './repositories/subscription-plan.repository'
-import { SubscriptionStatus } from '../domain/enums/workspace-subscription.enum'
 import type { PlanFeatures } from '../domain/value-objects/plan-terms.vo'
 import type { UsageCounts } from '../domain/entities/workspace-usage.entity'
 import type {
@@ -75,19 +74,7 @@ export class SubscriptionEntitlementService implements ISubscriptionEntitlementS
       options
     )
     if (!subscription) throw unavailable()
-    const { status, currentPeriodEnd, trialEndsAt, cancelAtPeriodEnd } =
-      subscription.toPrimitives()
-    const end =
-      status === SubscriptionStatus.TRIALING
-        ? trialEndsAt
-        : (currentPeriodEnd ?? trialEndsAt)
-    const expired =
-      status === SubscriptionStatus.EXPIRED ||
-      ((cancelAtPeriodEnd ||
-        status === SubscriptionStatus.TRIALING ||
-        status === SubscriptionStatus.CANCELLED) &&
-        (!end || end.getTime() <= Date.now()))
-    const plan = expired
+    const plan = subscription.hasExpired(new Date())
       ? await this.plans.findByCode('free', options)
       : await this.plans.findById(subscription.planId, options)
     if (!plan) throw unavailable()

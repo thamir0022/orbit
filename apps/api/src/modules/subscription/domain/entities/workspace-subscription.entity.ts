@@ -136,6 +136,32 @@ export class WorkspaceSubscription extends BaseEntity<string> {
     return this.terms.planId
   }
 
+  /** Resolves trial, cancellation and overdue access deadlines from the agreed billing term. */
+  hasExpired(now: Date): boolean {
+    const { status, currentPeriodEnd, trialEndsAt, cancelAtPeriodEnd } =
+      this.terms
+    if (status === SubscriptionStatus.EXPIRED) return true
+    const end =
+      status === SubscriptionStatus.TRIALING
+        ? trialEndsAt
+        : (currentPeriodEnd ?? trialEndsAt)
+    if (
+      cancelAtPeriodEnd ||
+      status === SubscriptionStatus.CANCELLED ||
+      status === SubscriptionStatus.TRIALING
+    ) {
+      return !end || now >= end
+    }
+    if (status === SubscriptionStatus.PAST_DUE) {
+      const renewalGraceMs = 7 * 24 * 60 * 60 * 1000
+      return (
+        !currentPeriodEnd ||
+        now.getTime() >= currentPeriodEnd.getTime() + renewalGraceMs
+      )
+    }
+    return false
+  }
+
   toPrimitives(): WorkspaceSubscriptionProps {
     return structuredClone(this.terms)
   }

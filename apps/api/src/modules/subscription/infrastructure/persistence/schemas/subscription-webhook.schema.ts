@@ -32,6 +32,10 @@ export class SubscriptionWebhookModel {
   @Prop({ type: String })
   providerPaymentId?: string
 
+  /** Links payment and order notifications to the prepaid purchase. */
+  @Prop({ type: String })
+  providerOrderId?: string
+
   @Prop({ type: String })
   providerInvoiceId?: string
 

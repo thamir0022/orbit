@@ -10,6 +10,8 @@ export interface VerifiedSubscriptionEvent {
   occurredAt: Date
   providerSubscriptionId?: string
   providerPaymentId?: string
+  /** Order associated with a one-time purchase, when supplied by the provider. */
+  providerOrderId?: string
   providerInvoiceId?: string
 }
 

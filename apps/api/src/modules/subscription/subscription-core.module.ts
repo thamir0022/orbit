@@ -95,6 +95,7 @@ import { MongoSubscriptionWebhookRepository } from './infrastructure/persistence
     },
   ],
   exports: [
+    SUBSCRIPTION_WEBHOOK_REPOSITORY,
     SUBSCRIPTION_PLAN_REPOSITORY,
     SUBSCRIPTION_ENTITLEMENTS,
     PROVISION_WORKSPACE_SUBSCRIPTION,

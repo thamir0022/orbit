@@ -13,6 +13,7 @@ export class SubscriptionWebhookMapper {
       eventType: row.eventType,
       providerSubscriptionId: row.providerSubscriptionId,
       providerPaymentId: row.providerPaymentId,
+      providerOrderId: row.providerOrderId,
       providerInvoiceId: row.providerInvoiceId,
       occurredAt: row.occurredAt,
       receivedAt: row.receivedAt,
