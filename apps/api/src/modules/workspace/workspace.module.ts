@@ -1,4 +1,11 @@
 import { Module } from '@nestjs/common'
+import { WorkspaceOverviewController } from './presentation/controllers/workspace-overview.controller'
+import {
+  GET_WORKSPACE_OVERVIEW,
+  GetWorkspaceOverview,
+} from './application/usecases/get-workspace-overview.usecase'
+import { WORKSPACE_OVERVIEW_REPOSITORY } from './application/ports/workspace-overview.repository'
+import { MongoWorkspaceOverviewRepository } from './infrastructure/persistence/repository/workspace-overview.repository'
 import { SubscriptionCoreModule } from '../subscription/subscription-core.module'
 import {
   PROVISION_WORKSPACE,
@@ -87,8 +94,13 @@ import { WorkspaceMemberCapacityService } from './application/services/workspace
       },
     ]),
   ],
-  controllers: [WorkspaceController],
+  controllers: [WorkspaceController, WorkspaceOverviewController],
   providers: [
+    { provide: GET_WORKSPACE_OVERVIEW, useClass: GetWorkspaceOverview },
+    {
+      provide: WORKSPACE_OVERVIEW_REPOSITORY,
+      useClass: MongoWorkspaceOverviewRepository,
+    },
     WorkspaceMemberCapacityService,
     WorkspaceMemberAccessService,
     RedeemWorkspaceInvitationService,
