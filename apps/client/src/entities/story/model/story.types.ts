@@ -16,6 +16,7 @@ export interface GetStoriesParams {
   readonly page?: number
   readonly limit?: number
   readonly search?: string
+  readonly backlogOnly?: boolean
   readonly statuses?: readonly WorkItemStatus[]
   readonly priorities?: readonly WorkItemPriority[]
   readonly sortField?: StorySortField

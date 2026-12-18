@@ -53,5 +53,6 @@ export interface WorkItemSummary {
   readonly priority: WorkItemPriority | null
   readonly assignee?: WorkItemAssigneeSummary | null
   readonly storyPoints: number | null
-  readonly sprint?: WorkItemSprintSummary | null
+  readonly sprintId: string | null
+  readonly sprint: WorkItemSprintSummary | null
 }
