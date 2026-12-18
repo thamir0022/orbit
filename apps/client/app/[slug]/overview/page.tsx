@@ -1,19 +1,11 @@
-'use client'
+import { WorkspaceOverviewPage } from '@/_pages/overview/ui/workspace-overview-page'
 
-import { useUser } from '@/entities/user/model/user.store'
-import { useWorkspace } from '@/entities/workspace/model/workspace.store'
-import Link from 'next/link'
-
-export default function Overview() {
-  const user = useUser()
-  const workspace = useWorkspace()
-
-  console.log('USER : ', user)
-  console.log('WORKSPACE : ', workspace)
-
-  return (
-    <div className="size-full">
-      <h1>Workspace Overview</h1> <Link href={'/'}>Home</Link>
-    </div>
-  )
+/** Opens the overview for the workspace in the current route. */
+export default async function Overview({
+  params,
+}: {
+  params: Promise<{ slug: string }>
+}) {
+  const { slug } = await params
+  return <WorkspaceOverviewPage slug={slug} />
 }

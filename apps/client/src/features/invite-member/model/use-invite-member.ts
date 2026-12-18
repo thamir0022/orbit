@@ -17,6 +17,9 @@ export function useInviteMemberMutation(workspaceId: string) {
     onSuccess: async () => {
       await Promise.all([
         queryClient.invalidateQueries({
+          queryKey: ['workspace-overview', workspaceId],
+        }),
+        queryClient.invalidateQueries({
           queryKey: inviteKeys.byWorkspace(workspaceId),
         }),
         queryClient.invalidateQueries({

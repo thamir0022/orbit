@@ -13,6 +13,7 @@ export const useCreateProjectMutation = () => {
     mutationFn: createProject,
 
     onSuccess: async () => {
+      void queryClient.invalidateQueries({ queryKey: ['workspace-overview'] })
       await queryClient.invalidateQueries({
         predicate: (query) => query.queryKey[0] === 'projects',
       })

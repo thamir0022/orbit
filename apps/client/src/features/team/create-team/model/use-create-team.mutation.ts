@@ -11,6 +11,7 @@ export const useCreateTeamMutation = () => {
     mutationFn: createTeamApi,
 
     onSuccess: async () => {
+      void queryClient.invalidateQueries({ queryKey: ['workspace-overview'] })
       await queryClient.invalidateQueries({
         queryKey: teamKeys.all,
       })

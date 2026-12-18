@@ -9,6 +9,7 @@ export function useCreateStoryMutation(teamKey: string) {
   return useMutation({
     mutationFn: (input: StoryInput) => createStory(teamKey, input),
     onSuccess: async () => {
+      void client.invalidateQueries({ queryKey: ['workspace-overview'] })
       await client.invalidateQueries({ queryKey: storyQueryKeys.lists() })
     },
   })

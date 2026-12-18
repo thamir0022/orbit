@@ -33,6 +33,7 @@ export const API_ROUTES = {
     UPDATE_PROFILE: '/users',
   },
   WORKSPACES: {
+    OVERVIEW: '/workspaces/overview',
     PERMISSIONS: {
       ALL: '/workspaces/permissions',
     },
