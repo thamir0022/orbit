@@ -1,5 +1,9 @@
 'use client'
 
+import Link from 'next/link'
+import { useParams } from 'next/navigation'
+import { getSettingsRoute } from '@/entities/settings'
+
 import { Button } from '@/shared/ui/button'
 import {
   DropdownMenu,
@@ -21,6 +25,7 @@ import { SignOutButton } from '@/features/auth/sign-out/ui/sign-out-button'
 import { useUser } from '@/entities/user/model/user.store'
 
 export function NavUser() {
+  const { slug } = useParams<{ slug: string }>()
   const { displayName, email, avatarUrl } = useUser()!
 
   return (
@@ -48,9 +53,11 @@ export function NavUser() {
                 <BadgeCheckIcon />
                 Account
               </DropdownMenuItem>
-              <DropdownMenuItem>
-                <CreditCardIcon />
-                Billing
+              <DropdownMenuItem asChild>
+                <Link href={getSettingsRoute('billing', slug)}>
+                  <CreditCardIcon />
+                  Billing
+                </Link>
               </DropdownMenuItem>
               <DropdownMenuItem>
                 <BellIcon />

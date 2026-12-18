@@ -1,4 +1,5 @@
 export const API_ROUTES = {
+  BILLING: { OVERVIEW: '/billing/overview' },
   SPRINTS: {
     BASE: '/sprints',
     BY_ID: (id: string) => `/sprints/${encodeURIComponent(id)}`,
