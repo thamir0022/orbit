@@ -53,6 +53,7 @@ export interface WorkItemQueryFilterProps {
   readonly projectId?: ProjectId | null
   readonly teamId?: TeamId
   readonly sprintId?: SprintId
+  readonly backlogOnly?: boolean
   readonly assigneeId?: UserId
   readonly parentId?: WorkItemId
 

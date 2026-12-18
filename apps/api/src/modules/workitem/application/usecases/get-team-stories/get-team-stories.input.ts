@@ -9,6 +9,7 @@ export interface GetTeamStoriesInput {
   readonly limit: number
   readonly search?: string
   readonly statuses?: WorkItemStatus[]
+  readonly backlogOnly?: boolean
   readonly priorities?: WorkItemPriority[]
   readonly assigneeId?: string
   readonly sortField?: WorkItemQuerySortField

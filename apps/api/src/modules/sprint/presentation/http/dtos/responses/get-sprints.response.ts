@@ -8,6 +8,16 @@ import { GetSprintsOutput } from '@/modules/sprint/application/usecases/get-spri
  */
 export class GetSprintsResponse implements GetSprintsOutput {
   @ApiProperty({
+    description: 'The actor can manage the selected team’s sprint lifecycle.',
+  })
+  readonly canManage!: boolean
+
+  @ApiProperty({
+    description: 'The actor can change the selected team’s sprint scope.',
+  })
+  readonly canEditScope!: boolean
+
+  @ApiProperty({
     description: 'Sprints matching the requested filters.',
     type: () => [SprintResponse],
   })

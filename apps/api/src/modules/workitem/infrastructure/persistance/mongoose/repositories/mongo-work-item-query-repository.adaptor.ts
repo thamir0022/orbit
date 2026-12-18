@@ -6,6 +6,7 @@ import { ITransactionOptions } from '@/shared/application'
 import { WorkspaceId } from '@/modules/workspace/domain'
 import type { ProjectId } from '@/modules/project/domain'
 import { WorkItemType } from '../../../../domain/enums/work-item-type.enum'
+import { WorkItemStatus } from '../../../../domain/enums/work-item-status.enum'
 
 import {
   FindWorkItemByWorkspaceIdAndTeamIdAndIdQueryProps,
@@ -91,6 +92,7 @@ export class MongoWorkItemQueryRepository implements WorkItemQueryRepository {
     const page = Math.max(1, pagination.page)
     const limit = Math.min(Math.max(1, pagination.limit), 100)
     const skip = (page - 1) * limit
+    const filterMembership = Boolean(filters?.sprintId || filters?.backlogOnly)
 
     const pipeline: PipelineStage[] = [
       {
@@ -98,7 +100,19 @@ export class MongoWorkItemQueryRepository implements WorkItemQueryRepository {
       },
 
       ...scopeStages,
-      ...this.buildSprintAssignmentStages(),
+      ...(filterMembership ? this.buildSprintAssignmentStages() : []),
+      ...(filters?.backlogOnly
+        ? [
+            {
+              $match: {
+                sprintId: null,
+                status: {
+                  $nin: [WorkItemStatus.DONE, WorkItemStatus.CANCELLED],
+                },
+              },
+            },
+          ]
+        : []),
       ...(filters?.sprintId
         ? [{ $match: { sprintId: new UUID(filters.sprintId.value) } }]
         : []),
@@ -117,6 +131,8 @@ export class MongoWorkItemQueryRepository implements WorkItemQueryRepository {
               $limit: limit,
             },
 
+            ...(filterMembership ? [] : this.buildSprintAssignmentStages()),
+            ...this.buildSprintSummaryStages(),
             ...this.buildUserEnrichmentStages(),
 
             {
@@ -162,6 +178,7 @@ export class MongoWorkItemQueryRepository implements WorkItemQueryRepository {
       },
 
       ...this.buildSprintAssignmentStages(),
+      ...this.buildSprintSummaryStages(),
       ...this.buildUserEnrichmentStages(),
 
       {
@@ -196,6 +213,7 @@ export class MongoWorkItemQueryRepository implements WorkItemQueryRepository {
       },
 
       ...this.buildSprintAssignmentStages(),
+      ...this.buildSprintSummaryStages(),
       ...this.buildUserEnrichmentStages(),
 
       {
@@ -248,10 +266,6 @@ export class MongoWorkItemQueryRepository implements WorkItemQueryRepository {
     if (filters.teamId) {
       match.teamId = new UUID(filters.teamId.value)
     }
-
-    /**
-     * Sprint filter.
-     */
 
     /**
      * Assignee filter.
@@ -470,11 +484,7 @@ export class MongoWorkItemQueryRepository implements WorkItemQueryRepository {
     return range
   }
 
-  /**
-   * Enriches the read model with the user summaries required
-   * by WorkItemListItemOutput.
-   */
-  // Sprint membership is owned by assignment records, never by work-item fields.
+  /** Resolve current membership without treating historical assignments as active. */
   private buildSprintAssignmentStages(): PipelineStage.FacetPipelineStage[] {
     return [
       {
@@ -514,6 +524,36 @@ export class MongoWorkItemQueryRepository implements WorkItemQueryRepository {
           },
         },
       },
+    ]
+  }
+
+  /** Fetch the current sprint name for returned rows within their owning team. */
+  private buildSprintSummaryStages(): PipelineStage.FacetPipelineStage[] {
+    return [
+      {
+        $lookup: {
+          from: 'sprints',
+          localField: 'sprintId',
+          foreignField: 'id',
+          let: { workspaceId: '$workspaceId', teamId: '$teamId' },
+          pipeline: [
+            {
+              $match: {
+                deletedAt: null,
+                $expr: {
+                  $and: [
+                    { $eq: ['$workspaceId', '$$workspaceId'] },
+                    { $eq: ['$teamId', '$$teamId'] },
+                  ],
+                },
+              },
+            },
+            { $project: { _id: 0, id: 1, name: 1 } },
+          ],
+          as: 'sprint',
+        },
+      },
+      { $set: { sprint: { $ifNull: [{ $first: '$sprint' }, null] } } },
     ]
   }
 
@@ -582,6 +622,7 @@ export class MongoWorkItemQueryRepository implements WorkItemQueryRepository {
       id: uuid(item.id),
       parentId: item.parentId ? uuid(item.parentId) : null,
       sprintId: item.sprintId ? uuid(item.sprintId) : null,
+      sprint: item.sprint ? { ...item.sprint, id: uuid(item.sprint.id) } : null,
       createdBy: { ...item.createdBy, id: uuid(item.createdBy.id) },
       assignee: item.assignee?.id
         ? { ...item.assignee, id: uuid(item.assignee.id) }
@@ -611,6 +652,7 @@ export class MongoWorkItemQueryRepository implements WorkItemQueryRepository {
       storyPoints: 1,
 
       sprintId: 1,
+      sprint: 1,
       parentId: 1,
 
       assignee: {

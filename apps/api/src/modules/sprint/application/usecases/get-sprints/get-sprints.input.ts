@@ -12,6 +12,7 @@ import { SprintStatus } from '../../../domain/enums/sprint-status.enum'
  */
 export interface GetSprintsInput {
   readonly workspaceId: string
+  readonly actorId: string
 
   readonly teamId?: string
 

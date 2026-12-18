@@ -62,6 +62,7 @@ export class GetTeamStoriesUseCase implements IGetTeamStoriesUseCase {
         type: WorkItemType.STORY,
         search: search?.trim() || undefined,
         statuses,
+        backlogOnly: input.backlogOnly,
         priorities,
         assigneeId: assigneeId ? UserId.create(assigneeId) : undefined,
       },

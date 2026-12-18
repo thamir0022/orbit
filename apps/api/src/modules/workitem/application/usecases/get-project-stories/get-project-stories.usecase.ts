@@ -58,6 +58,7 @@ export class GetProjectStoriesUseCase implements IGetProjectStoriesUseCase {
       filters: {
         search: input.search,
         statuses: input.statuses,
+        backlogOnly: input.backlogOnly,
         priorities: input.priorities,
         assigneeId: input.assigneeId
           ? UserId.create(input.assigneeId)

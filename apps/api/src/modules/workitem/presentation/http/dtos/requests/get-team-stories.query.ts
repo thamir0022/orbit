@@ -10,6 +10,7 @@ import {
   ArrayMaxSize,
   ArrayUnique,
   IsArray,
+  IsBoolean,
   IsEnum,
   IsIn,
   IsOptional,
@@ -43,6 +44,18 @@ function transformCommaSeparatedValues({
 }
 
 export class GetTeamStoriesQuery extends PaginatedSearchRequest {
+  @ApiPropertyOptional({
+    description: 'Only unfinished stories without a current sprint.',
+  })
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) => {
+    if (value === 'true') return true
+    if (value === 'false') return false
+    return value
+  })
+  @IsBoolean()
+  readonly backlogOnly?: boolean
+
   @ApiPropertyOptional({
     description: 'Filter stories by one or more statuses.',
     enum: WorkItemStatus,

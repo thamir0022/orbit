@@ -116,6 +116,7 @@ export class SprintController {
 
     return this.getSprintsUseCase.execute({
       workspaceId: auth.workspaceId!,
+      actorId: auth.userId,
       teamId,
       status,
       statuses,

@@ -41,7 +41,7 @@ export class TeamAccessService implements ITeamAccessService {
     if (!(await this.isActiveMember(team, actorId, options))) this.deny()
   }
 
-  private async isActiveMember(
+  async isActiveMember(
     team: Team,
     actorId: string,
     options?: ITransactionOptions
@@ -66,13 +66,21 @@ export class TeamAccessService implements ITeamAccessService {
     actorId: string,
     options?: ITransactionOptions
   ): Promise<void> {
-    if (!actorId) this.deny()
+    if (!(await this.canLead(team, actorId, options))) this.deny()
+  }
+
+  /** Reuses the lifecycle permission for commands and planning controls. */
+  async canLead(
+    team: Team,
+    actorId: string,
+    options?: ITransactionOptions
+  ): Promise<boolean> {
+    if (!actorId) return false
     if (
       team.leadId &&
       (await this.isActiveMember(team, team.leadId.value, options))
     ) {
-      if (team.leadId.value !== actorId) this.deny()
-      return
+      return team.leadId.value === actorId
     }
 
     const workspace = await this.workspaces.findById(team.workspaceId, options)
@@ -80,13 +88,13 @@ export class TeamAccessService implements ITeamAccessService {
       workspace?.status !== WorkspaceStatus.ACTIVE ||
       workspace.ownerId.value !== actorId
     )
-      this.deny()
+      return false
 
     const owner = await this.workspaceMembers.findMember({
       workspaceId: team.workspaceId,
       memberId: UserId.create(actorId),
     })
-    if (owner?.status !== WorkspaceMemberStatus.ACTIVE) this.deny()
+    return owner?.status === WorkspaceMemberStatus.ACTIVE
   }
   private deny(): never {
     throw new DomainException({

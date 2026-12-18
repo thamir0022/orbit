@@ -21,6 +21,7 @@ export interface WorkItemListItemOutput {
   storyPoints: number | null
 
   sprintId: string | null
+  sprint: { id: string; name: string } | null
   parentId: string | null
 
   assignee: UserSummaryOutput | null

@@ -4,6 +4,12 @@ import { TeamStatus } from '../../../domain/enums/team-status.enum'
 import { UserSummaryResponseDto } from '@/shared/presentation/dtos/responses/user-summary.response'
 
 export class TeamResponseDto {
+  @ApiProperty({ format: 'uuid' })
+  id!: string
+
+  @ApiProperty({ format: 'uuid' })
+  workspaceId!: string
+
   @ApiProperty({
     description: 'Unique team key',
   })

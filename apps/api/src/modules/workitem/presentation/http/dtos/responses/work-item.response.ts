@@ -5,6 +5,15 @@ import { WorkItemType } from '../../../../domain/enums/work-item-type.enum'
 import { UserSummaryResponseDto } from '@/shared/presentation/dtos/responses/user-summary.response'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 
+/** Current sprint shown alongside a story in lists and detail views. */
+class WorkItemSprintResponse {
+  @ApiProperty({ format: 'uuid' })
+  readonly id!: string
+
+  @ApiProperty()
+  readonly name!: string
+}
+
 export class WorkItemResponse implements WorkItemListItemOutput {
   @ApiProperty({
     description: 'Unique work item identifier.',
@@ -76,6 +85,9 @@ export class WorkItemResponse implements WorkItemListItemOutput {
     example: '01996f1a-2f8b-7b9d-8f5e-1c4a6b7d8e91',
   })
   readonly sprintId!: string | null
+
+  @ApiProperty({ type: () => WorkItemSprintResponse, nullable: true })
+  readonly sprint!: WorkItemSprintResponse | null
 
   @ApiPropertyOptional({
     description: 'Parent work item identifier.',

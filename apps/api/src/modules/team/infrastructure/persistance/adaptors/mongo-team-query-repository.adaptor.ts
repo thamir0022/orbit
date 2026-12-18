@@ -1,4 +1,4 @@
-import { UUID } from 'mongodb'
+import { Binary, UUID } from 'mongodb'
 import { Injectable } from '@nestjs/common'
 import { InjectModel } from '@nestjs/mongoose'
 import { Model } from 'mongoose'
@@ -12,6 +12,20 @@ import { WorkspaceId } from '@/modules/workspace/domain'
 import { TeamListItemOutput } from '@/modules/team/application/contracts/team-list-item.output'
 import { TeamSummaryOutput } from '@/modules/team/application/contracts/team-summary.output'
 
+type TeamRow = Omit<TeamListItemOutput, 'id' | 'workspaceId'> & {
+  id: Binary
+  workspaceId: Binary
+}
+
+/** Serialize the UUIDs used to scope team requests in the client. */
+function toTeamOutput(row: TeamRow): TeamListItemOutput {
+  return {
+    ...row,
+    id: row.id.toUUID().toString(),
+    workspaceId: row.workspaceId.toUUID().toString(),
+  }
+}
+
 @Injectable()
 export class MongoTeamQueryRepository implements TeamQueryRepository {
   constructor(
@@ -23,8 +37,8 @@ export class MongoTeamQueryRepository implements TeamQueryRepository {
     workspaceId: WorkspaceId,
     options?: ITransactionOptions
   ): Promise<TeamListItemOutput[]> {
-    return this.teamModel
-      .aggregate<TeamListItemOutput>([
+    const teams = await this.teamModel
+      .aggregate<TeamRow>([
         {
           $match: {
             workspaceId: new UUID(workspaceId.value),
@@ -86,6 +100,7 @@ export class MongoTeamQueryRepository implements TeamQueryRepository {
             _id: 0,
             id: 1,
             workspaceId: 1,
+            key: 1,
             name: 1,
             description: 1,
             avatarUrl: 1,
@@ -115,6 +130,8 @@ export class MongoTeamQueryRepository implements TeamQueryRepository {
       ])
       .session(options?.session ?? null)
       .exec()
+
+    return teams.map(toTeamOutput)
   }
 
   async findByWorkspaceIdAndKey(
@@ -122,7 +139,7 @@ export class MongoTeamQueryRepository implements TeamQueryRepository {
     options?: ITransactionOptions
   ): Promise<TeamListItemOutput | null> {
     const [team] = await this.teamModel
-      .aggregate<TeamListItemOutput>([
+      .aggregate<TeamRow>([
         {
           $match: {
             workspaceId: new UUID(props.workspaceId.value),
@@ -210,7 +227,7 @@ export class MongoTeamQueryRepository implements TeamQueryRepository {
       .session(options?.session ?? null)
       .exec()
 
-    return team ?? null
+    return team ? toTeamOutput(team) : null
   }
 
   async findSummariesByWorkspaceId(

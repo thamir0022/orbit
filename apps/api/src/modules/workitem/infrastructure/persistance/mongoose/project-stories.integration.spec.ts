@@ -70,20 +70,40 @@ mongoSuite('project story list persistence', () => {
         { assigneeId: new UUID() },
         { deletedAt: new Date() },
       ]
+      const storyId = new UUID()
       await db.collection('work_items').insertMany(
         fixtures.map((overrides, index) => ({
           ...base,
           ...overrides,
-          id: new UUID(),
+          id: index === 0 ? storyId : new UUID(),
           key: 'ROW-' + (index + 1),
           number: index + 1,
         }))
       )
-      const page = (n: number) =>
+      const sprintId = new UUID()
+      const assignments = db.collection('sprint_work_items')
+      const assignment = {
+        workspaceId: workspace,
+        teamId: first,
+        workItemId: storyId,
+        sprintId,
+      }
+      await db.collection('sprints').insertOne({
+        id: sprintId,
+        workspaceId: workspace,
+        teamId: first,
+        name: 'Release sprint',
+      })
+      await assignments.insertMany([
+        { ...assignment, sprintId: new UUID(), current: false },
+        { ...assignment, current: true },
+      ])
+      const page = (n: number, backlogOnly = false) =>
         query.findProjectStories({
           workspaceId,
           projectId,
           filters: {
+            backlogOnly,
             statuses: [WorkItemStatus.TODO, WorkItemStatus.DONE],
             priorities: [WorkItemPriority.HIGH],
             assigneeId: actor,
@@ -97,7 +117,14 @@ mongoSuite('project story list persistence', () => {
         page: 1,
         limit: 1,
         hasNextPage: true,
-        items: [{ key: 'ROW-1', teamKey: 'WEB' }],
+        items: [
+          {
+            key: 'ROW-1',
+            teamKey: 'WEB',
+            sprintId: sprintId.toString(),
+            sprint: { id: sprintId.toString(), name: 'Release sprint' },
+          },
+        ],
       })
       expect(await page(2)).toMatchObject({
         total: 2,
@@ -110,6 +137,16 @@ mongoSuite('project story list persistence', () => {
         items: [],
         hasNextPage: false,
       })
+      expect(await page(1, true)).toMatchObject({ total: 0, items: [] })
+      await assignments.updateOne(
+        { ...assignment, current: true },
+        { $set: { current: false } }
+      )
+      expect(await page(1, true)).toMatchObject({
+        total: 1,
+        items: [{ key: 'ROW-1', sprintId: null, sprint: null }],
+      })
+      expect(await assignments.countDocuments({ workItemId: storyId })).toBe(2)
     } finally {
       await db.dropDatabase()
       await db.close()

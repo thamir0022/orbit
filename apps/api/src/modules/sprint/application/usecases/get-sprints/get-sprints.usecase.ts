@@ -1,7 +1,19 @@
 import { SprintValidationException } from '../../../domain/exceptions/sprint-validation.exception'
 import { Inject, Injectable } from '@nestjs/common'
 
-import { WorkspaceId } from '@/modules/workspace/domain'
+import { WorkspaceId, WorkspaceStatus } from '@/modules/workspace/domain'
+import {
+  WORKSPACE_REPOSITORY,
+  IWorkspaceRepository,
+} from '@/modules/workspace/application'
+import {
+  TEAM_REPOSITORY,
+  TeamRepository,
+} from '@/modules/team/application/ports/team-repository.port'
+import {
+  TEAM_ACCESS_SERVICE,
+  ITeamAccessService,
+} from '@/modules/team/application/services/team-access.service.interface'
 
 import {
   SPRINT_QUERY_REPOSITORY,
@@ -25,7 +37,11 @@ import { IGetSprintsUseCase } from './get-sprints.interface'
 export class GetSprintsUseCase implements IGetSprintsUseCase {
   constructor(
     @Inject(SPRINT_QUERY_REPOSITORY)
-    private readonly sprintQueryRepository: SprintQueryRepository
+    private readonly sprintQueryRepository: SprintQueryRepository,
+    @Inject(TEAM_REPOSITORY) private readonly teams: TeamRepository,
+    @Inject(WORKSPACE_REPOSITORY)
+    private readonly workspaces: IWorkspaceRepository,
+    @Inject(TEAM_ACCESS_SERVICE) private readonly access: ITeamAccessService
   ) {}
 
   async execute(input: GetSprintsInput): Promise<GetSprintsOutput> {
@@ -75,12 +91,35 @@ export class GetSprintsUseCase implements IGetSprintsUseCase {
     })
 
     return {
+      ...(await this.planningAccess(workspaceId, teamId, input.actorId)),
       sprints: result.items,
       total: result.total,
       page: result.page,
       limit: result.limit,
       hasNextPage: result.hasNextPage,
     }
+  }
+
+  /** Reports available actions using the same membership rules as sprint commands. */
+  private async planningAccess(
+    workspaceId: WorkspaceId,
+    teamId: TeamId | undefined,
+    actorId: string
+  ) {
+    if (teamId) {
+      const [workspace, team] = await Promise.all([
+        this.workspaces.findById(workspaceId),
+        this.teams.findByWorkspaceIdAndId(workspaceId, teamId),
+      ])
+      if (workspace?.status === WorkspaceStatus.ACTIVE && team?.isActive) {
+        const [canManage, canEditScope] = await Promise.all([
+          this.access.canLead(team, actorId),
+          this.access.isActiveMember(team, actorId),
+        ])
+        return { canManage, canEditScope }
+      }
+    }
+    return { canManage: false, canEditScope: false }
   }
 
   /**
