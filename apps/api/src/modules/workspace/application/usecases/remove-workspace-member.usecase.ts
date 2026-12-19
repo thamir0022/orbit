@@ -1,3 +1,8 @@
+import {
+  APPLICATION_EVENT_PUBLISHER,
+  type ApplicationEventPublisher,
+} from '@/shared/application/events/application-event-publisher.port'
+import { publishAccessWithdrawal } from '@/shared/application/events/access-withdrawn'
 import { Inject, Injectable } from '@nestjs/common'
 import { RemoveWorkspaceMemberInput } from '../dtos'
 import { IRemoveWorkspaceMemberUseCase } from './remove-workspace-member.interface'
@@ -24,7 +29,9 @@ export class RemoveWorkspaceMemberUseCase implements IRemoveWorkspaceMemberUseCa
     private readonly access: WorkspaceMemberAccessService,
     private readonly capacity: WorkspaceMemberCapacityService,
     @Inject(TRANSACTION_MANAGER)
-    private readonly transactions: ITransactionManager
+    private readonly transactions: ITransactionManager,
+    @Inject(APPLICATION_EVENT_PUBLISHER)
+    private readonly events: ApplicationEventPublisher
   ) {}
 
   async execute(input: RemoveWorkspaceMemberInput): Promise<void> {
@@ -59,5 +66,9 @@ export class RemoveWorkspaceMemberUseCase implements IRemoveWorkspaceMemberUseCa
       },
       { retryTransient: true }
     )
+    await publishAccessWithdrawal(this.events, {
+      workspaceId: workspaceId.value,
+      userId: memberId.value,
+    })
   }
 }

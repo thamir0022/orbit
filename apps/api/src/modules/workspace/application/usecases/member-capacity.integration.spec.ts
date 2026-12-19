@@ -150,7 +150,7 @@ replicaSuite('workspace membership capacity on a Mongo replica set', () => {
         { provide: MAIL_SERVICE, useValue: mail },
         {
           provide: APPLICATION_EVENT_PUBLISHER,
-          useValue: { publish: jest.fn() },
+          useValue: { publish: jest.fn(), publishAndWait: jest.fn() },
         },
         {
           provide: AUTH_SERVICE,

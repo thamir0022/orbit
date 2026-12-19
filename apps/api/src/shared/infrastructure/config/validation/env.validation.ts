@@ -20,6 +20,12 @@ export enum Environment {
 }
 
 export class EnvironmentVariables {
+  /** Optional LiveKit Cloud settings are validated together by readMeetingMediaConfig. */
+  declare LIVEKIT_URL?: string
+  declare MEETING_WORKSPACE_IDS?: string
+  declare LIVEKIT_API_KEY?: string
+  declare LIVEKIT_API_SECRET?: string
+
   @IsEnum(Environment)
   NODE_ENV: Environment = Environment.DEVELOPMENT
 

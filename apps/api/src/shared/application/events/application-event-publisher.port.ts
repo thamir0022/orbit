@@ -7,6 +7,8 @@
  */
 export interface ApplicationEventPublisher {
   publish<T extends object>(eventName: string, payload: T): void
+  /** Waits for registered subscribers after the authoritative change commits. */
+  publishAndWait<T extends object>(eventName: string, payload: T): Promise<void>
 }
 
 /** Injection token for the application event publisher. */
