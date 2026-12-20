@@ -20,7 +20,7 @@ import type {
 import { PROJECT_SORT_FIELDS } from '../model/project-filter.types'
 
 const DEFAULT_PAGE = 1
-const DEFAULT_LIMIT = 50
+const DEFAULT_LIMIT = 12
 const SEARCH_DEBOUNCE_MS = 300
 
 const PROJECT_SORT_FIELD_SET = new Set<string>(PROJECT_SORT_FIELDS)

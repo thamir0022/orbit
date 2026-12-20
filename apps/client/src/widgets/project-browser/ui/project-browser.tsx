@@ -2,7 +2,14 @@
 
 import { useCallback, useMemo } from 'react'
 
-import { Grid2X2, List, Search } from 'lucide-react'
+import {
+  AlertCircle,
+  FolderKanban,
+  Grid2X2,
+  List,
+  Search,
+  X,
+} from 'lucide-react'
 
 import { useSearchParams } from 'next/navigation'
 
@@ -12,6 +19,7 @@ import {
   InputGroup,
   InputGroupAddon,
   InputGroupInput,
+  InputGroupButton,
 } from '@/shared/ui/input-group'
 
 import { ToggleGroup, ToggleGroupItem } from '@/shared/ui/toggle-group'
@@ -24,7 +32,15 @@ import { Separator } from '@/shared/ui/separator'
 
 import { Spinner } from '@/shared/ui/spinner'
 
-import { cn } from '@/shared/lib/utils'
+import { Button } from '@/shared/ui/button'
+import { Badge } from '@/shared/ui/badge'
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from '@/shared/ui/empty'
 
 import { useProjectsQuery } from '@/entities/project/queries/use-projects.query'
 
@@ -49,7 +65,7 @@ import { ProjectBoard } from './project-board'
 
 import { ProjectList } from './project-list'
 
-import { ProjectPagination } from './project-pagination'
+import { ResultsPagination } from '@/shared/ui/results-pagination'
 
 import { ProjectSkeleton } from './project-skeleton'
 import { CreateProjectDialog } from '@/features/create-project'
@@ -82,6 +98,7 @@ const toggleValue = (values: readonly string[], value: string): string[] => {
     : [...values, value]
 }
 
+/** Browses workspace projects in a paginated table or status board using URL-backed filters. */
 export const ProjectBrowser = ({ workspaceSlug }: ProjectBrowserProps) => {
   const searchParams = useSearchParams()
 
@@ -165,40 +182,45 @@ export const ProjectBrowser = ({ workspaceSlug }: ProjectBrowserProps) => {
     [sorting, updateParams]
   )
 
-  if (isLoading) {
-    return <ProjectSkeleton />
-  }
-
-  if (isError) {
-    return (
-      <div className="flex min-h-64 w-full items-center justify-center">
-        <Alert className="max-w-lg">
-          <AlertTitle>Failed to load projects</AlertTitle>
-
-          <AlertDescription className="flex items-center justify-between gap-4">
-            <span>Something went wrong while loading your projects.</span>
-
-            <button
-              type="button"
-              onClick={() => refetch()}
-              className="shrink-0 font-medium underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-            >
-              Try again
-            </button>
-          </AlertDescription>
-        </Alert>
-      </div>
-    )
-  }
-
+  const hasFilters = Boolean(
+    params.search ||
+    params.types?.length ||
+    params.stages?.length ||
+    params.statuses?.length ||
+    params.priorities?.length ||
+    params.leadId ||
+    params.startDateFrom ||
+    params.startDateTo ||
+    params.targetEndDateFrom ||
+    params.targetEndDateTo
+  )
+  const firstIndex =
+    pagination && projects.length
+      ? (pagination.page - 1) * pagination.limit + 1
+      : 0
   return (
-    <div className="flex min-h-0 min-w-0 w-full flex-1 flex-col gap-5">
-      {/* Header */}
-      <div className="flex shrink-0 items-start justify-between gap-4">
-        <div className="min-w-0">
-          <h1 className="text-xl font-semibold tracking-tight">Projects</h1>
+    <section
+      aria-labelledby="projects-heading"
+      className="mx-auto flex h-full min-h-0 min-w-0 w-full max-w-[1600px] flex-col gap-5 px-4 py-6 sm:px-6 lg:px-8"
+    >
+      <header className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-2">
+          <h1
+            id="projects-heading"
+            className="text-xl font-semibold tracking-tight"
+          >
+            All projects
+          </h1>
+          {pagination && !isError && (
+            <Badge
+              variant="secondary"
+              aria-label={pagination.total + ' projects'}
+              className="rounded-full px-2 tabular-nums font-normal"
+            >
+              {pagination.total}
+            </Badge>
+          )}
         </div>
-
         <ToggleGroup
           type="single"
           value={view}
@@ -224,23 +246,40 @@ export const ProjectBrowser = ({ workspaceSlug }: ProjectBrowserProps) => {
             <Grid2X2 className="size-4" aria-hidden="true" />
           </ToggleGroupItem>
         </ToggleGroup>
-      </div>
+      </header>
 
       {/* Toolbar */}
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
-        <div className="flex min-w-0 flex-1 items-center gap-3">
-          <InputGroup className="w-full max-w-sm">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div
+          role="search"
+          aria-label="Search and filter projects"
+          className="flex min-w-0 flex-1 flex-wrap items-center gap-2"
+        >
+          <InputGroup className="w-full sm:max-w-sm">
             <InputGroupAddon>
               <Search className="size-4" aria-hidden="true" />
             </InputGroupAddon>
 
             <InputGroupInput
+              type="search"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Search projects..."
               aria-label="Search projects"
               autoComplete="off"
             />
+            {search && (
+              <InputGroupAddon align="inline-end">
+                <InputGroupButton
+                  type="button"
+                  size="icon-xs"
+                  aria-label="Clear project search"
+                  onClick={() => setSearch('')}
+                >
+                  <X aria-hidden="true" className="size-3.5" />
+                </InputGroupButton>
+              </InputGroupAddon>
+            )}
           </InputGroup>
 
           <Separator
@@ -281,52 +320,108 @@ export const ProjectBrowser = ({ workspaceSlug }: ProjectBrowserProps) => {
           />
         </div>
 
-        <div
-          className={cn(
-            'flex shrink-0 items-center gap-2 text-xs',
-            isPending && 'opacity-70'
+        <div className="flex items-center gap-2 self-end sm:self-auto">
+          {(isPending || isFetching) && (
+            <span role="status">
+              <Spinner aria-hidden="true" className="size-3.5" />
+              <span className="sr-only">Updating projects</span>
+            </span>
           )}
-          aria-live="polite"
-        >
-          {isFetching && <Spinner className="size-3.5" aria-hidden="true" />}
-
           <CreateProjectDialog />
         </div>
       </div>
-
-      {/* Project content */}
-      <div className="flex min-h-0 min-w-0 flex-1">
-        <ScrollArea
-          className={cn(
-            'h-full w-full min-w-0 rounded-lg border',
-            view === 'list' && 'pr-3'
-          )}
-        >
-          {view === 'board' ? (
-            <ProjectBoard projects={projects} workspaceSlug={workspaceSlug} />
-          ) : (
-            <ProjectList
-              projects={projects}
-              workspaceSlug={workspaceSlug}
-              sortField={params.sortField}
-              sortOrder={params.sortOrder}
-              onSortingChange={handleSortingChange}
+      {isLoading ? (
+        <ProjectSkeleton />
+      ) : isError ? (
+        <Alert variant="destructive" role="alert">
+          <AlertCircle aria-hidden="true" />
+          <AlertTitle>Could not load projects</AlertTitle>
+          <AlertDescription>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => void refetch()}
+              disabled={isFetching}
+            >
+              Try again
+            </Button>
+          </AlertDescription>
+        </Alert>
+      ) : projects.length ? (
+        <>
+          <section
+            aria-label={view === 'board' ? 'Projects board' : 'Projects list'}
+            aria-busy={isFetching}
+            className="min-h-0 min-w-0 flex-1 overflow-hidden rounded-lg border"
+          >
+            <ScrollArea className="h-full w-full">
+              {view === 'board' ? (
+                <ProjectBoard
+                  projects={projects}
+                  workspaceSlug={workspaceSlug}
+                />
+              ) : (
+                <ProjectList
+                  projects={projects}
+                  workspaceSlug={workspaceSlug}
+                  sorting={sorting}
+                  onSortingChange={handleSortingChange}
+                />
+              )}
+              {view === 'board' && <ScrollBar orientation="horizontal" />}
+            </ScrollArea>
+          </section>
+          {pagination && (
+            <ResultsPagination
+              noun="projects"
+              page={pagination.page}
+              totalPages={pagination.totalPages}
+              total={pagination.total}
+              firstIndex={firstIndex}
+              lastIndex={firstIndex + projects.length - 1}
+              onPageChange={handlePageChange}
             />
           )}
-
-          <ScrollBar orientation="vertical" />
-        </ScrollArea>
-      </div>
-
-      {/* Pagination */}
-      {pagination && (
-        <ProjectPagination
-          page={pagination.page}
-          totalPages={pagination.totalPages}
-          total={pagination.total}
-          onPageChange={handlePageChange}
-        />
+        </>
+      ) : (
+        <Empty className="border border-dashed">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <FolderKanban aria-hidden="true" />
+            </EmptyMedia>
+            <EmptyTitle>
+              {pagination && pagination.page > 1
+                ? 'No projects on this page'
+                : hasFilters
+                  ? 'No projects match your filters'
+                  : 'No projects yet'}
+            </EmptyTitle>
+            <EmptyDescription>
+              {pagination && pagination.page > 1
+                ? 'Return to the first page to see the current results.'
+                : hasFilters
+                  ? 'Try changing your search or filters.'
+                  : 'Projects created in this workspace will appear here.'}
+            </EmptyDescription>
+          </EmptyHeader>
+          {pagination && pagination.page > 1 ? (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => handlePageChange(1)}
+            >
+              First page
+            </Button>
+          ) : (
+            hasFilters && (
+              <Button variant="outline" size="sm" onClick={clearFilters}>
+                Clear filters
+              </Button>
+            )
+          )}
+        </Empty>
       )}
-    </div>
+    </section>
   )
 }

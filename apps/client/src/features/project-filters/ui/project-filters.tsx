@@ -39,6 +39,11 @@ const ProjectFilterDropdown = ({
           type="button"
           variant="ghost"
           size="sm"
+          aria-label={
+            'Filter projects by ' +
+            label.toLowerCase() +
+            (count ? ', ' + count + ' selected' : '')
+          }
           className="h-8 gap-1.5 px-2.5"
         >
           {label}
@@ -117,7 +122,7 @@ export const ProjectFilters = ({
     statuses.length > 0
 
   return (
-    <div className="flex items-center">
+    <div className="flex flex-wrap items-center">
       <ListFilter aria-hidden="true" className="mr-1 size-3.5" />
 
       <ProjectFilterDropdown

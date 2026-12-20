@@ -10,17 +10,19 @@ import {
   PaginationItem,
 } from '@/shared/ui/pagination'
 
-interface StoriesPaginationProps {
+interface ResultsPaginationProps {
+  readonly noun: string
   readonly page: number
   readonly totalPages: number
   readonly total: number
-  readonly firstStoryIndex: number
-  readonly lastStoryIndex: number
+  readonly firstIndex: number
+  readonly lastIndex: number
   readonly onPageChange: (page: number) => void
 }
 
 type PageItem = number | 'start-ellipsis' | 'end-ellipsis'
 
+/** Keeps the current and boundary pages reachable in a compact navigation row. */
 function getPageItems(page: number, totalPages: number): readonly PageItem[] {
   if (totalPages <= 5) {
     return Array.from({ length: totalPages }, (_, index) => index + 1)
@@ -37,25 +39,27 @@ function getPageItems(page: number, totalPages: number): readonly PageItem[] {
   return [1, 'start-ellipsis', page, 'end-ellipsis', totalPages]
 }
 
-export function StoriesPagination({
+/** Shows the current result range and navigates between server pages. */
+export function ResultsPagination({
+  noun,
   page,
   totalPages,
   total,
-  firstStoryIndex,
-  lastStoryIndex,
+  firstIndex,
+  lastIndex,
   onPageChange,
-}: StoriesPaginationProps) {
+}: ResultsPaginationProps) {
   return (
     <Pagination
-      aria-label="Stories pagination"
+      aria-label={noun + ' pagination'}
       className="shrink-0 flex-col gap-3 sm:flex-row sm:justify-between"
     >
       <p
         className="text-center text-xs text-muted-foreground sm:text-left"
         aria-live="polite"
       >
-        Showing {firstStoryIndex}-{lastStoryIndex} of {total} stories · Page{' '}
-        {page} of {totalPages}
+        Showing {firstIndex}-{lastIndex} of {total} {noun} · Page {page} of{' '}
+        {totalPages}
       </p>
 
       <PaginationContent>

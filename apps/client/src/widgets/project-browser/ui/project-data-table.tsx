@@ -12,6 +12,7 @@ import {
 import {
   Table,
   TableBody,
+  TableCaption,
   TableCell,
   TableHead,
   TableHeader,
@@ -42,6 +43,7 @@ interface ProjectDataTableProps {
   readonly onSortingChange: OnChangeFn<SortingState>
 }
 
+/** Renders server-sorted projects with semantic headers and keyboard-operable sort controls. */
 export const ProjectDataTable = ({
   columns,
   data,
@@ -72,9 +74,15 @@ export const ProjectDataTable = ({
 
   return (
     <Table className="table-fixed">
+      <TableCaption className="sr-only">
+        Projects. Select a sortable column heading to change the order.
+      </TableCaption>
       <TableHeader>
         {table.getHeaderGroups().map((headerGroup) => (
-          <TableRow key={headerGroup.id}>
+          <TableRow
+            key={headerGroup.id}
+            className="bg-muted/30 hover:bg-muted/30"
+          >
             {headerGroup.headers.map((header) => {
               const columnClass =
                 COLUMN_WIDTHS[header.column.id as keyof typeof COLUMN_WIDTHS]
@@ -84,13 +92,14 @@ export const ProjectDataTable = ({
               return (
                 <TableHead
                   key={header.id}
+                  scope="col"
                   className={columnClass}
                   aria-sort={
                     sorted === 'asc'
                       ? 'ascending'
                       : sorted === 'desc'
                         ? 'descending'
-                        : 'none'
+                        : undefined
                   }
                 >
                   {header.isPlaceholder ? null : (

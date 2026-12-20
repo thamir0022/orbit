@@ -74,7 +74,7 @@ import { Separator } from '@/shared/ui/separator'
 import { Skeleton } from '@/shared/ui/skeleton'
 import { ToggleGroup, ToggleGroupItem } from '@/shared/ui/toggle-group'
 
-import { StoriesPagination } from './stories-pagination'
+import { ResultsPagination } from '@/shared/ui/results-pagination'
 import { CreateStoryDialog } from '@/features/create-story/ui/create-story-dialog'
 
 const STORIES_PER_PAGE = 12
@@ -561,12 +561,13 @@ export function StoriesList({
             </ScrollArea>
           </div>
 
-          <StoriesPagination
+          <ResultsPagination
+            noun="stories"
             page={currentPage}
             totalPages={totalPages}
             total={totalStories}
-            firstStoryIndex={firstStoryIndex}
-            lastStoryIndex={lastStoryIndex}
+            firstIndex={firstStoryIndex}
+            lastIndex={lastStoryIndex}
             onPageChange={setPage}
           />
         </>
