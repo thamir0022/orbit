@@ -101,12 +101,11 @@ export class UpdateSprintUseCase implements IUpdateSprintUseCase {
      * Return the enriched read model instead of exposing
      * the domain aggregate through the presentation layer.
      */
-    const result =
-      await this.sprintQueryRepository.findByWorkspaceIdAndTeamIdAndId({
-        workspaceId,
-        teamId,
-        sprintId,
-      })
+    const result = await this.sprintQueryRepository.findOne({
+      workspaceId,
+      teamId,
+      sprintId,
+    })
 
     if (!result) {
       throw new SprintNotFoundException()

@@ -32,6 +32,15 @@ export interface FindSprintByWorkspaceIdAndTeamIdAndStatusProps {
  * layer without exposing infrastructure concerns.
  */
 export interface SprintRepository extends IBaseRepository<Sprint, SprintId> {
+  createNumbered(
+    workspaceId: WorkspaceId,
+    teamId: TeamId,
+    build: (
+      number: number,
+      options: ITransactionOptions
+    ) => Sprint | Promise<Sprint>
+  ): Promise<Sprint>
+
   // Updates an existing revision without recreating a deleted sprint.
   update(sprint: Sprint, options?: ITransactionOptions): Promise<void>
 

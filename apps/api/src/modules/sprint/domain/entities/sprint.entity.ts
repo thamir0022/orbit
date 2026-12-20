@@ -1,3 +1,5 @@
+import { normalizeSprintContent } from '../value-objects/sprint-content'
+import type { DocumentContent } from '@/modules/document/domain/interfaces/document.interface'
 import {
   SprintMetrics,
   SprintOutcome,
@@ -40,12 +42,13 @@ const SPRINT_DESCRIPTION_MAX_LENGTH = 5000
  * when the latest audit timestamps are required.
  */
 export class Sprint extends AggregateRoot<SprintId> {
+  readonly number: number
   private readonly _workspaceId: WorkspaceId
   private readonly _teamId: TeamId
 
   private _name: string
-  private _goal: string | null
-  private _description: string | null
+  private _goal: DocumentContent | null
+  private _description: DocumentContent | null
 
   private _startDate: Date
   private _endDate: Date
@@ -71,16 +74,21 @@ export class Sprint extends AggregateRoot<SprintId> {
   private constructor(props: SprintProps) {
     super(props.id)
 
+    if (!Number.isSafeInteger(props.number) || props.number < 1)
+      throw new SprintValidationException(
+        'Sprint number must be a positive integer.'
+      )
+    this.number = props.number
     this._workspaceId = props.workspaceId
     this._teamId = props.teamId
 
     this._name = this.normalizeName(props.name)
-    this._goal = this.normalizeOptionalText(
+    this._goal = normalizeSprintContent(
       props.goal,
       SPRINT_GOAL_MAX_LENGTH,
       'Sprint goal'
     )
-    this._description = this.normalizeOptionalText(
+    this._description = normalizeSprintContent(
       props.description,
       SPRINT_DESCRIPTION_MAX_LENGTH,
       'Sprint description'
@@ -125,7 +133,8 @@ export class Sprint extends AggregateRoot<SprintId> {
       workspaceId: WorkspaceId.create(props.workspaceId),
       teamId: TeamId.create(props.teamId),
 
-      name: props.name,
+      number: props.number,
+      name: props.name ?? `Sprint ${props.number}`,
       goal: props.goal ?? null,
       description: props.description ?? null,
 
@@ -150,7 +159,7 @@ export class Sprint extends AggregateRoot<SprintId> {
    * Updates Sprint details while the Sprint is planned.
    *
    * Undefined properties are ignored. Nullable text properties can
-   * explicitly be cleared by passing null or an empty string.
+   * explicitly be cleared by passing null or an empty document.
    */
   update(props: UpdateSprintProps): void {
     this.ensurePlanned()
@@ -170,7 +179,7 @@ export class Sprint extends AggregateRoot<SprintId> {
 
     const nextGoal =
       props.goal !== undefined
-        ? this.normalizeOptionalText(
+        ? normalizeSprintContent(
             props.goal,
             SPRINT_GOAL_MAX_LENGTH,
             'Sprint goal'
@@ -179,7 +188,7 @@ export class Sprint extends AggregateRoot<SprintId> {
 
     const nextDescription =
       props.description !== undefined
-        ? this.normalizeOptionalText(
+        ? normalizeSprintContent(
             props.description,
             SPRINT_DESCRIPTION_MAX_LENGTH,
             'Sprint description'
@@ -490,12 +499,12 @@ export class Sprint extends AggregateRoot<SprintId> {
     return this._name
   }
 
-  get goal(): string | null {
-    return this._goal
+  get goal(): DocumentContent | null {
+    return structuredClone(this._goal)
   }
 
-  get description(): string | null {
-    return this._description
+  get description(): DocumentContent | null {
+    return structuredClone(this._description)
   }
 
   get startDate(): Date {

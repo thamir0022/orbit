@@ -1,6 +1,7 @@
 import {
   SprintSummaryResponse,
   SprintWorkItemsResponse,
+  SprintStoriesResponse,
   SprintScopeResponse,
 } from '../dtos/responses/sprint-management.response'
 import {
@@ -19,6 +20,10 @@ import { ApiOperation, ApiTags, ApiOkResponse } from '@nestjs/swagger'
 import { CurrentAuth } from '@/shared/presentation/decorators/current-auth.decorator'
 import { AuthContext } from '@/shared/domain/types'
 import { SprintAccessGuard } from '../guards/sprint-access.guard'
+import {
+  GET_SPRINT_STORIES,
+  IGetSprintStoriesUseCase,
+} from '../../../application/usecases/get-sprint-work-items/get-sprint-stories.usecase'
 import { SprintTeamRequest } from '../dtos/requests/sprint-team.request'
 import {
   SprintReasonRequest,
@@ -53,6 +58,8 @@ import {
 @Controller('sprints')
 export class SprintScopeController {
   constructor(
+    @Inject(GET_SPRINT_STORIES)
+    private readonly stories: IGetSprintStoriesUseCase,
     @Inject(MANAGE_SPRINT_SCOPE)
     private readonly manageScope: IManageSprintScopeUseCase,
     @Inject(GET_SPRINT_WORK_ITEMS)
@@ -77,6 +84,26 @@ export class SprintScopeController {
       actorId: auth.userId,
       sprintId,
       teamId: query.teamId,
+    })
+  }
+
+  @Get(':sprintId/stories')
+  @ApiOperation({
+    summary: 'List current stories or stories in scope when the sprint closed',
+  })
+  @ApiOkResponse({ type: SprintStoriesResponse })
+  getStories(
+    @CurrentAuth() auth: AuthContext,
+    @Param('sprintId', new ParseUUIDPipe({ version: '7' })) sprintId: string,
+    @Query() query: GetSprintWorkItemsQuery
+  ) {
+    return this.stories.execute({
+      workspaceId: auth.workspaceId!,
+      actorId: auth.userId,
+      sprintId,
+      teamId: query.teamId,
+      page: query.page,
+      limit: query.limit,
     })
   }
 

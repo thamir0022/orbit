@@ -29,7 +29,7 @@ export interface SprintActorScope extends SprintScope {
 export interface ISprintContextService {
   resolve(
     input: SprintActorScope,
-    access: 'member' | 'lead',
+    access: 'read' | 'member' | 'lead',
     options?: ITransactionOptions,
     allowArchived?: boolean
   ): Promise<import('../../domain/entities/sprint.entity').Sprint>
@@ -50,7 +50,7 @@ export class SprintContextService implements ISprintContextService {
   // Resolve scope before exposing sprint data or applying mutations.
   async resolve(
     input: SprintActorScope,
-    access: 'member' | 'lead',
+    access: 'read' | 'member' | 'lead',
     options?: ITransactionOptions,
     allowArchived = false
   ) {
@@ -62,9 +62,11 @@ export class SprintContextService implements ISprintContextService {
       options
     )
     if (!team) throw new TeamNotFoundException()
-    await (access === 'lead'
-      ? this.access.assertLead(team, input.actorId, options)
-      : this.access.assertMember(team, input.actorId, options))
+    if (access === 'lead')
+      await this.access.assertLead(team, input.actorId, options)
+    else if (access === 'member')
+      await this.access.assertMember(team, input.actorId, options)
+    else await this.access.assertMemberOrLead(team, input.actorId, options)
     if (!allowArchived && !team.isActive) throw new TeamInactiveException()
     const sprint = await this.sprints.findByWorkspaceIdAndTeamIdAndId(
       { workspaceId, teamId, sprintId: SprintId.create(input.sprintId) },

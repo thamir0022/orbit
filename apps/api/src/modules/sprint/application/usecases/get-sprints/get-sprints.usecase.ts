@@ -10,10 +10,7 @@ import {
   TEAM_REPOSITORY,
   TeamRepository,
 } from '@/modules/team/application/ports/team-repository.port'
-import {
-  TEAM_ACCESS_SERVICE,
-  ITeamAccessService,
-} from '@/modules/team/application/services/team-access.service.interface'
+import { UserId } from '@/modules/user/domain'
 
 import {
   SPRINT_QUERY_REPOSITORY,
@@ -21,6 +18,10 @@ import {
 } from '../../ports/sprint-query-repository.port'
 
 import { TeamId } from '@/modules/team/domain'
+import {
+  TEAM_ACCESS_SERVICE,
+  ITeamAccessService,
+} from '@/modules/team/application/services/team-access.service.interface'
 
 import { GetSprintsInput } from './get-sprints.input'
 import { GetSprintsOutput } from './get-sprints.output'
@@ -62,6 +63,12 @@ export class GetSprintsUseCase implements IGetSprintsUseCase {
         )
     }
     const result = await this.sprintQueryRepository.findMany({
+      recoveryTeamIds: await this.access.recoveryTeamIds(
+        workspaceId,
+        input.actorId,
+        teamId
+      ),
+      actorId: UserId.create(input.actorId),
       workspaceId,
 
       filters: {

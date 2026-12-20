@@ -1,3 +1,4 @@
+import type { DocumentContent } from '@/modules/document/domain/interfaces/document.interface'
 import { SprintMetrics, SprintOutcome } from './sprint-snapshot.interface'
 import { WorkspaceId } from '@/modules/workspace/domain'
 import { TeamId } from '@/modules/team/domain'
@@ -13,13 +14,14 @@ import { SprintStatus } from '../enums/sprint-status.enum'
  */
 export interface SprintProps {
   id: SprintId
+  number: number
 
   workspaceId: WorkspaceId
   teamId: TeamId
 
   name: string
-  goal: string | null
-  description: string | null
+  goal: DocumentContent | null
+  description: DocumentContent | null
 
   startDate: Date
   endDate: Date
@@ -51,9 +53,10 @@ export interface CreateSprintProps {
   workspaceId: string
   teamId: string
 
-  name: string
-  goal: string | null
-  description: string | null
+  number: number
+  name?: string
+  goal: DocumentContent | null
+  description: DocumentContent | null
 
   startDate: Date | string
   endDate: Date | string
@@ -67,8 +70,8 @@ export interface CreateSprintProps {
  */
 export interface UpdateSprintProps {
   name?: string
-  goal?: string | null
-  description?: string | null
+  goal?: DocumentContent | null
+  description?: DocumentContent | null
 
   startDate?: Date | string
   endDate?: Date | string

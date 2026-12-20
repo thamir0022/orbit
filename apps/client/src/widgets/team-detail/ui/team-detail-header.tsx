@@ -24,6 +24,7 @@ interface TeamDetailHeaderProps {
   readonly activeTab: 'overview' | 'members' | 'sprints'
 }
 
+/** Shared navigation for team destinations. */
 export function TeamDetailHeader({
   team,
   workspaceSlug,
@@ -91,6 +92,9 @@ export function TeamDetailHeader({
             </TabsTrigger>
             <TabsTrigger value="members" asChild>
               <Link href={`${teamPath}/members`}>Members</Link>
+            </TabsTrigger>
+            <TabsTrigger value="sprints" asChild>
+              <Link href={`${teamPath}/sprints`}>Sprints</Link>
             </TabsTrigger>
           </TabsList>
         </Tabs>

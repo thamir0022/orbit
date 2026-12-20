@@ -1,10 +1,13 @@
 import {
   SprintMetrics,
   SprintOutcome,
+  SprintProgress,
 } from '../../../domain/interfaces/sprint-snapshot.interface'
 
 export interface SprintSummaryOutput {
+  progress: SprintProgress | null
   sprintId: string
+  number: number
   status: string
   committedAt: Date | null
   closedAt: Date | null

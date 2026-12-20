@@ -9,6 +9,10 @@ import {
 } from './infrastructure/persistance/mongoose/schemas/sprint-work-item.schema'
 import { SprintScopeController } from './presentation/http/controllers/sprint-scope.controller'
 import {
+  GET_SPRINT_STORIES,
+  GetSprintStoriesUseCase,
+} from './application/usecases/get-sprint-work-items/get-sprint-stories.usecase'
+import {
   SPRINT_CONTEXT_SERVICE,
   SprintContextService,
 } from './application/services/sprint-context.service'
@@ -83,6 +87,7 @@ import {
   exports: [SPRINT_REPOSITORY],
   providers: [
     ...sprintProviders,
+    { provide: GET_SPRINT_STORIES, useClass: GetSprintStoriesUseCase },
     {
       provide: SPRINT_TRANSACTION_MANAGER,
       useClass: SprintTransactionManager,

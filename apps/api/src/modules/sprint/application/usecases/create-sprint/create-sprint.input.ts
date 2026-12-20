@@ -1,3 +1,4 @@
+import type { DocumentContent } from '@/modules/document/domain/interfaces/document.interface'
 /**
  * Input required to create a new sprint.
  *
@@ -8,9 +9,9 @@ export interface CreateSprintInput {
   workspaceId: string
   teamKey: string
 
-  name: string
-  goal: string | null
-  description: string | null
+  name?: string
+  goal: DocumentContent | null
+  description: DocumentContent | null
 
   startDate: Date | string
   endDate: Date | string

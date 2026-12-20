@@ -1,12 +1,14 @@
+import { normalizeSprintContent } from '../../../../domain/value-objects/sprint-content'
 import { sprintUuid } from '../mappers/sprint-uuid'
 import { ITransactionOptions } from '@/shared/application'
 import { WorkspaceId } from '@/modules/workspace/domain'
 import { InjectModel } from '@nestjs/mongoose'
 import { Model, PipelineStage } from 'mongoose'
 import { UUID } from 'mongodb'
+import { TeamMemberStatus } from '@/modules/team/domain/enums/team-member-status.enum'
 
 import {
-  FindSprintByWorkspaceIdAndTeamIdAndIdQueryProps,
+  FindSprintQueryProps,
   FindSprintsQueryProps,
   QuerySortOrder,
   SprintQueryFilterProps,
@@ -15,10 +17,26 @@ import {
   SprintListQueryResult,
 } from '../../../../application/ports/sprint-query-repository.port'
 import { SprintListItemOutput } from '../../../../application/contracts/sprint-list-item.output'
-import { SprintDocument, SprintModel } from '../schemas/sprint.schema'
+import { SprintModel } from '../schemas/sprint.schema'
+import { sprintCapacityStages } from './sprint-capacity.pipeline'
+import { capacityPercent } from '../../../../application/services/sprint-analytics'
+import type {
+  SprintMetrics,
+  SprintOutcome,
+} from '../../../../domain/interfaces/sprint-snapshot.interface'
+
+type SprintQueryRow = Omit<
+  SprintListItemOutput,
+  'capacityPercent' | 'goal' | 'description'
+> & {
+  goal: SprintModel['goal']
+  description: SprintModel['description']
+  capacityScope: SprintMetrics | null
+  capacityHistory: Pick<SprintOutcome, 'scope' | 'completed'>[]
+}
 
 interface SprintListAggregationResult {
-  items: SprintListItemOutput[]
+  items: SprintQueryRow[]
   metadata: Array<{
     total: number
   }>
@@ -33,7 +51,7 @@ interface SprintListAggregationResult {
 export class MongoSprintQueryRepository implements SprintQueryRepository {
   constructor(
     @InjectModel(SprintModel.name)
-    private readonly sprintModel: Model<SprintDocument>
+    private readonly sprintModel: Model<SprintModel>
   ) {}
 
   async findMany(
@@ -54,6 +72,39 @@ export class MongoSprintQueryRepository implements SprintQueryRepository {
       // Sort before the facet so MongoDB can use a matching index.
       { $sort: this.buildSortStage(sort) },
       {
+        $lookup: {
+          from: 'team_members',
+          localField: 'teamId',
+          foreignField: 'teamId',
+          pipeline: [
+            {
+              $match: {
+                workspaceId: new UUID(workspaceId.value),
+                userId: new UUID(props.actorId.value),
+                status: TeamMemberStatus.ACTIVE,
+              },
+            },
+            { $project: { _id: 1 } },
+            { $limit: 1 },
+          ],
+          as: 'membership',
+        },
+      },
+      {
+        $match: {
+          $or: [
+            { 'membership.0': { $exists: true } },
+            {
+              teamId: {
+                $in: (props.recoveryTeamIds ?? []).map(
+                  (id) => new UUID(id.value)
+                ),
+              },
+            },
+          ],
+        },
+      },
+      {
         $facet: {
           items: [
             {
@@ -65,6 +116,7 @@ export class MongoSprintQueryRepository implements SprintQueryRepository {
             },
 
             ...this.buildUserEnrichmentStages(),
+            ...sprintCapacityStages(),
 
             this.buildProjection(),
           ],
@@ -94,8 +146,8 @@ export class MongoSprintQueryRepository implements SprintQueryRepository {
     }
   }
 
-  async findByWorkspaceIdAndTeamIdAndId(
-    props: FindSprintByWorkspaceIdAndTeamIdAndIdQueryProps,
+  async findOne(
+    props: FindSprintQueryProps,
     options?: ITransactionOptions
   ): Promise<SprintListItemOutput | null> {
     const pipeline: PipelineStage[] = [
@@ -104,11 +156,14 @@ export class MongoSprintQueryRepository implements SprintQueryRepository {
           deletedAt: null,
           workspaceId: new UUID(props.workspaceId.value),
           teamId: new UUID(props.teamId.value),
-          id: new UUID(props.sprintId.value),
+          ...('sprintId' in props
+            ? { id: new UUID(props.sprintId.value) }
+            : { number: props.number }),
         },
       },
 
       ...this.buildUserEnrichmentStages(),
+      ...sprintCapacityStages(),
 
       this.buildProjection(),
 
@@ -117,7 +172,7 @@ export class MongoSprintQueryRepository implements SprintQueryRepository {
       },
     ]
 
-    const [result] = await this.executeAggregation<SprintListItemOutput>(
+    const [result] = await this.executeAggregation<SprintQueryRow>(
       pipeline,
       options
     )
@@ -132,6 +187,7 @@ export class MongoSprintQueryRepository implements SprintQueryRepository {
         _id: 0,
 
         id: 1,
+        number: 1,
         teamId: 1,
 
         name: 1,
@@ -144,6 +200,8 @@ export class MongoSprintQueryRepository implements SprintQueryRepository {
         endDate: 1,
 
         committedPoints: { $ifNull: ['$commitment.points', null] },
+        capacityScope: 1,
+        capacityHistory: 1,
         completedPoints: { $ifNull: ['$outcome.completed.points', null] },
 
         startedAt: 1,
@@ -184,9 +242,20 @@ export class MongoSprintQueryRepository implements SprintQueryRepository {
   }
 
   // Aggregations bypass Mongoose UUID getters.
-  private normalizeIds(item: SprintListItemOutput): SprintListItemOutput {
+  private normalizeIds({
+    capacityScope,
+    capacityHistory,
+    ...item
+  }: SprintQueryRow): SprintListItemOutput {
     return {
       ...item,
+      goal: normalizeSprintContent(item.goal, 500, 'Sprint goal'),
+      description: normalizeSprintContent(
+        item.description,
+        5000,
+        'Sprint description'
+      ),
+      capacityPercent: capacityPercent(capacityScope, capacityHistory),
       id: sprintUuid(item.id),
       teamId: sprintUuid(item.teamId),
       createdBy: { ...item.createdBy, id: sprintUuid(item.createdBy.id) },
@@ -246,25 +315,14 @@ export class MongoSprintQueryRepository implements SprintQueryRepository {
       const escapedSearch = this.escapeRegex(search)
 
       match.$or = [
-        {
-          name: {
-            $regex: escapedSearch,
-            $options: 'i',
-          },
-        },
-        {
-          goal: {
-            $regex: escapedSearch,
-            $options: 'i',
-          },
-        },
-        {
-          description: {
-            $regex: escapedSearch,
-            $options: 'i',
-          },
-        },
-      ]
+        'name',
+        'goalText',
+        'descriptionText',
+        'goal',
+        'description',
+      ].map((field) => ({
+        [field]: { $regex: escapedSearch, $options: 'i' },
+      }))
     }
 
     /**

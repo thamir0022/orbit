@@ -7,6 +7,7 @@ import {
   useState,
 } from 'react'
 import type { SuggestionProps } from '@tiptap/suggestion'
+import type {} from '@tiptap/extension-youtube'
 import { ScrollArea } from '@/shared/ui/scroll-area'
 import { Card, CardGroupLabel } from '../../tiptap-ui-primitive/card'
 import { Button } from '../../tiptap-ui-primitive/button'

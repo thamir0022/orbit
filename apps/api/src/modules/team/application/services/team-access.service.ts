@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common'
 import { DomainException } from '@/shared/domain'
 import { UserId } from '@/modules/user/domain'
 import {
+  WorkspaceId,
   WorkspaceMemberStatus,
   WorkspaceStatus,
 } from '@/modules/workspace/domain'
@@ -12,6 +13,8 @@ import {
   IWorkspaceRepository,
 } from '@/modules/workspace/application'
 import { Team } from '../../domain/entities/team.entity'
+import { TeamId } from '../../domain'
+import { TEAM_REPOSITORY, TeamRepository } from '../ports/team-repository.port'
 import {
   TEAM_MEMBER_REPOSITORY,
   TeamMemberRepository,
@@ -29,7 +32,8 @@ export class TeamAccessService implements ITeamAccessService {
     @Inject(WORKSPACE_MEMBER_REPOSITORY)
     private readonly workspaceMembers: IWorkspaceMemberRepository,
     @Inject(WORKSPACE_REPOSITORY)
-    private readonly workspaces: IWorkspaceRepository
+    private readonly workspaces: IWorkspaceRepository,
+    @Inject(TEAM_REPOSITORY) private readonly teams: TeamRepository
   ) {}
 
   // Check both memberships so a removed workspace member cannot keep team access.
@@ -60,6 +64,24 @@ export class TeamAccessService implements ITeamAccessService {
     return member?.isActive() ?? false
   }
 
+  async assertMemberOrLead(
+    team: Team,
+    actorId: string,
+    options?: ITransactionOptions
+  ): Promise<void> {
+    if (await this.isActiveMember(team, actorId, options)) return
+    await this.assertLead(team, actorId, options)
+  }
+
+  private async hasActiveLead(
+    team: Team,
+    options?: ITransactionOptions
+  ): Promise<boolean> {
+    return (
+      !!team.leadId && this.isActiveMember(team, team.leadId.value, options)
+    )
+  }
+
   // Only the workspace owner can recover a team without an active lead.
   async assertLead(
     team: Team,
@@ -82,8 +104,15 @@ export class TeamAccessService implements ITeamAccessService {
     ) {
       return team.leadId.value === actorId
     }
+    return this.isRecoveryOwner(team.workspaceId, actorId, options)
+  }
 
-    const workspace = await this.workspaces.findById(team.workspaceId, options)
+  private async isRecoveryOwner(
+    workspaceId: WorkspaceId,
+    actorId: string,
+    options?: ITransactionOptions
+  ): Promise<boolean> {
+    const workspace = await this.workspaces.findById(workspaceId, options)
     if (
       workspace?.status !== WorkspaceStatus.ACTIVE ||
       workspace.ownerId.value !== actorId
@@ -91,10 +120,27 @@ export class TeamAccessService implements ITeamAccessService {
       return false
 
     const owner = await this.workspaceMembers.findMember({
-      workspaceId: team.workspaceId,
+      workspaceId,
       memberId: UserId.create(actorId),
     })
     return owner?.status === WorkspaceMemberStatus.ACTIVE
+  }
+
+  async recoveryTeamIds(
+    workspaceId: WorkspaceId,
+    actorId: string,
+    teamId?: TeamId
+  ): Promise<TeamId[]> {
+    if (!(await this.isRecoveryOwner(workspaceId, actorId))) return []
+    const teams = teamId
+      ? [await this.teams.findByWorkspaceIdAndId(workspaceId, teamId)]
+      : await this.teams.findByWorkspaceId(workspaceId)
+    const recoverable = await Promise.all(
+      teams.map(async (team) =>
+        team && !(await this.hasActiveLead(team)) ? team.id : null
+      )
+    )
+    return recoverable.filter((id) => id !== null)
   }
   private deny(): never {
     throw new DomainException({

@@ -1,5 +1,6 @@
 'use client'
 
+import type { JSONContent } from '@/shared/lib/tiptap'
 import { useState } from 'react'
 import {
   useInfiniteQuery,
@@ -166,6 +167,14 @@ function CloseSprintDialog({
 }
 
 /** Displays live progress or the frozen result and offers the next lifecycle action. */
+function goalText(node: JSONContent): string {
+  return (
+    node.text ??
+    node.content?.map(goalText).join(node.type === 'doc' ? '\n' : '') ??
+    ''
+  )
+}
+
 export function SprintProgress({
   workspaceId,
   teamId,
@@ -199,7 +208,7 @@ export function SprintProgress({
             {sprint.status}
           </Badge>
         </CardTitle>
-        {sprint.goal && <p className="text-sm">{sprint.goal}</p>}
+        {sprint.goal && <p className="text-sm">{goalText(sprint.goal)}</p>}
         <p className="text-sm text-muted-foreground">
           {new Date(sprint.startDate).toLocaleDateString()} –{' '}
           {new Date(sprint.endDate).toLocaleDateString()}

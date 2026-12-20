@@ -1,8 +1,11 @@
+import type { DocumentContent } from '@/modules/document/domain/interfaces/document.interface'
+import { sprintParagraphs } from '../../../../domain/value-objects/sprint-content'
 import { trim } from '@/shared/utils'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { Transform, Type } from 'class-transformer'
 import {
   IsDate,
+  IsObject,
   IsOptional,
   IsString,
   IsUUID,
@@ -52,54 +55,28 @@ export class UpdateSprintRequest {
   readonly name?: string
 
   @ApiPropertyOptional({
-    description: 'Updated sprint goal.',
-    type: String,
+    type: Object,
     nullable: true,
-    maxLength: 500,
-    example: 'Complete the authentication and onboarding experience.',
+    description: 'Sprint goal as a Tiptap document',
   })
-  @Transform(({ value }): unknown => {
-    if (typeof value !== 'string') {
-      return value
-    }
-
-    const normalized = value.normalize('NFKC').trim().replace(/\s+/g, ' ')
-
-    return normalized
-  })
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? sprintParagraphs(value) : value
+  )
   @IsOptional()
-  @IsString({
-    message: 'Sprint goal must be a string',
-  })
-  @MaxLength(500, {
-    message: 'Sprint goal must not exceed 500 characters',
-  })
-  readonly goal?: string | null
+  @IsObject()
+  readonly goal?: DocumentContent | null
 
   @ApiPropertyOptional({
-    description: 'Updated sprint description.',
-    type: String,
+    type: Object,
     nullable: true,
-    maxLength: 5000,
-    example: 'Focus on sign-in, workspace selection, and onboarding.',
+    description: 'Sprint description as a Tiptap document',
   })
-  @Transform(({ value }): unknown => {
-    if (typeof value !== 'string') {
-      return value
-    }
-
-    const normalized = value.normalize('NFKC').trim().replace(/\s+/g, ' ')
-
-    return normalized
-  })
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? sprintParagraphs(value) : value
+  )
   @IsOptional()
-  @IsString({
-    message: 'Sprint description must be a string',
-  })
-  @MaxLength(5000, {
-    message: 'Sprint description must not exceed 5000 characters',
-  })
-  readonly description?: string | null
+  @IsObject()
+  readonly description?: DocumentContent | null
 
   @ApiPropertyOptional({
     description: 'Updated sprint start date and time in ISO 8601 format.',

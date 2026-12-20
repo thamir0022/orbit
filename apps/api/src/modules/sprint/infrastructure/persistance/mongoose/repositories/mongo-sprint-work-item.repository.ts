@@ -1,17 +1,19 @@
 import { InjectModel, InjectConnection } from '@nestjs/mongoose'
-import { Connection, Model } from 'mongoose'
+import { Connection, Model, PipelineStage } from 'mongoose'
 import { UUID } from 'mongodb'
 import { ITransactionOptions } from '@/shared/application'
 import { SprintWorkItem } from '../../../../domain/entities/sprint-work-item.entity'
 import { SprintItemSnapshot } from '../../../../domain/interfaces/sprint-snapshot.interface'
 import {
   SprintScope,
+  SprintStory,
   SprintWorkItemRepository,
 } from '../../../../application/ports/sprint-work-item-repository.port'
 import { SPRINT_WORK_ITEM_MODEL } from '../schemas/sprint-work-item.schema'
 import { SprintConflictException } from '../../../../domain/exceptions/sprint-conflict.exception'
 import { sprintUuid } from '../mappers/sprint-uuid'
 import { SprintWorkItemProps } from '../../../../domain/interfaces/sprint-work-item.interface'
+import { lookupAssignedWorkItem } from './sprint-capacity.pipeline'
 
 export class MongoSprintWorkItemRepository implements SprintWorkItemRepository {
   constructor(
@@ -53,6 +55,92 @@ export class MongoSprintWorkItemRepository implements SprintWorkItemRepository {
   }
 
   // Paginate in MongoDB instead of loading the full assignment history.
+  async findStories(
+    scope: SprintScope,
+    closedAt: Date | null,
+    page: number,
+    limit: number,
+    options?: ITransactionOptions
+  ) {
+    const skip = (page - 1) * limit
+    const membership = closedAt
+      ? {
+          removedAt: closedAt,
+          state: { $in: ['completed', 'rolled_over', 'cancelled', 'deleted'] },
+        }
+      : { current: true }
+    const selectStory: PipelineStage[] = closedAt
+      ? [{ $set: { story: '$closedSnapshot' } }]
+      : [
+          lookupAssignedWorkItem(),
+          { $set: { live: { $first: '$workItems' } } },
+          {
+            $set: {
+              story: {
+                $cond: [
+                  { $gt: [{ $size: '$workItems' }, 0] },
+                  {
+                    id: '$assignedSnapshot.id',
+                    key: '$live.key',
+                    title: '$live.title',
+                    status: '$live.status',
+                    type: '$live.type',
+                    deleted: {
+                      $ne: [{ $ifNull: ['$live.deletedAt', null] }, null],
+                    },
+                  },
+                  { $mergeObjects: ['$assignedSnapshot', { deleted: true }] },
+                ],
+              },
+            },
+          },
+        ]
+    const [result] = await this.model
+      .aggregate<{ stories: SprintStory[]; totals: { count: number }[] }>([
+        {
+          $match: {
+            workspaceId: new UUID(scope.workspaceId),
+            teamId: new UUID(scope.teamId),
+            sprintId: new UUID(scope.sprintId),
+            ...membership,
+          },
+        },
+        ...selectStory,
+        { $match: { 'story.type': 'story' } },
+        { $sort: { addedAt: 1, id: 1 } },
+        {
+          $facet: {
+            stories: [
+              { $skip: skip },
+              { $limit: limit },
+              { $replaceWith: '$story' },
+              {
+                $project: {
+                  _id: 0,
+                  id: 1,
+                  key: 1,
+                  title: 1,
+                  status: 1,
+                  deleted: 1,
+                },
+              },
+            ],
+            totals: [{ $count: 'count' }],
+          },
+        },
+      ])
+      .session(options?.session ?? null)
+      .exec()
+    const total = result?.totals[0]?.count ?? 0
+    return {
+      stories: result?.stories ?? [],
+      total,
+      page,
+      limit,
+      hasNextPage: skip + limit < total,
+    }
+  }
+
   async findPage(scope: SprintScope, page: number, limit: number) {
     const filter = {
       workspaceId: scope.workspaceId,
@@ -139,6 +227,8 @@ export class MongoSprintWorkItemRepository implements SprintWorkItemRepository {
             type: 1,
             status: 1,
             storyPoints: 1,
+            startedAt: 1,
+            completedAt: 1,
             deletedAt: 1,
           },
         }
@@ -151,6 +241,8 @@ export class MongoSprintWorkItemRepository implements SprintWorkItemRepository {
       type: String(row.type),
       status: String(row.status),
       points: typeof row.storyPoints === 'number' ? row.storyPoints : null,
+      startedAt: row.startedAt instanceof Date ? row.startedAt : null,
+      completedAt: row.completedAt instanceof Date ? row.completedAt : null,
       deleted: row.deletedAt != null,
     }))
   }

@@ -21,7 +21,7 @@ export class GetSprintWorkItemsUseCase implements IGetSprintWorkItemsUseCase {
     private readonly assignments: SprintWorkItemRepository
   ) {}
   async execute(input: GetSprintWorkItemsInput) {
-    await this.context.resolve(input, 'member', undefined, true)
+    await this.context.resolve(input, 'read', undefined, true)
     const result = await this.assignments.findPage(
       input,
       input.page,

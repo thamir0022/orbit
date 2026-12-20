@@ -1,3 +1,5 @@
+import { sprintKeys } from '@/entities/sprint'
+import type { JSONContent } from '@/shared/lib/tiptap'
 import { infiniteQueryOptions, type QueryClient } from '@tanstack/react-query'
 
 import { storyQueryKeys } from '@/entities/story'
@@ -8,7 +10,7 @@ export interface Sprint {
   id: string
   name: string
   status: 'planned' | 'active' | 'completed' | 'cancelled'
-  goal: string | null
+  goal: JSONContent | null
   startDate: string
   endDate: string
 }
@@ -43,7 +45,7 @@ const routes = API_ROUTES.SPRINTS
 
 /** Groups sprint lists, summaries and assignments by their owning team. */
 export const sprintPlanningKey = (workspaceId: string, teamId: string) =>
-  ['sprint-planning', workspaceId, teamId] as const
+  [...sprintKeys.team(workspaceId, teamId), 'planning'] as const
 
 /** Refreshes sprint progress and story views after a planning change. */
 export async function invalidateSprintPlanning(
@@ -53,7 +55,7 @@ export async function invalidateSprintPlanning(
 ) {
   await Promise.all([
     client.invalidateQueries({
-      queryKey: sprintPlanningKey(workspaceId, teamId),
+      queryKey: sprintKeys.team(workspaceId, teamId),
     }),
     client.invalidateQueries({ queryKey: storyQueryKeys.all }),
   ])
@@ -101,6 +103,14 @@ export async function getSprintSummary(
   return data
 }
 
+/** Converts the planning form's plain-text goal into a sprint document. */
+function goalDocument(text: string): JSONContent {
+  return {
+    type: 'doc',
+    content: [{ type: 'paragraph', content: [{ type: 'text', text }] }],
+  }
+}
+
 /** Creates a planned sprint in the current team. */
 export async function createSprint(input: {
   teamKey: string
@@ -109,7 +119,10 @@ export async function createSprint(input: {
   startDate: string
   endDate: string
 }) {
-  const { data } = await httpClient.post<{ sprint: Sprint }>(routes.BASE, input)
+  const { data } = await httpClient.post<{ sprint: Sprint }>(routes.BASE, {
+    ...input,
+    goal: input.goal ? goalDocument(input.goal) : null,
+  })
   return data.sprint
 }
 
@@ -120,7 +133,7 @@ export async function startSprint(
   goal?: string
 ) {
   const path = routes.BY_ID(sprintId)
-  if (goal) await httpClient.put(path, { teamId, goal })
+  if (goal) await httpClient.put(path, { teamId, goal: goalDocument(goal) })
   await httpClient.post(path + '/start', { teamId })
 }
 

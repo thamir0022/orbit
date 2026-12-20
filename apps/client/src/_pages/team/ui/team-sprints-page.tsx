@@ -1,5 +1,7 @@
 'use client'
 
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/shared/ui/tabs'
+import { SprintBrowser } from '@/widgets/sprint-browser'
 import { SprintPlanning } from '@/features/sprint-planning'
 import { Alert, AlertDescription, AlertTitle } from '@/shared/ui/alert'
 import { Button } from '@/shared/ui/button'
@@ -46,13 +48,28 @@ export function TeamSprintsPage() {
         workspaceSlug={workspaceSlug}
         activeTab="sprints"
       />
-      <SprintPlanning
-        key={team.id}
-        workspaceId={workspaceId}
-        workspaceSlug={workspaceSlug}
-        teamKey={team.key}
-        teamId={team.id}
-      />
+      <Tabs defaultValue="planning" key={team.id}>
+        <TabsList aria-label="Sprint views">
+          <TabsTrigger value="planning">Planning</TabsTrigger>
+          <TabsTrigger value="timeline">Timeline</TabsTrigger>
+        </TabsList>
+        <TabsContent value="timeline">
+          <SprintBrowser
+            workspaceId={workspaceId}
+            teamKey={team.key}
+            teamId={team.id}
+          />
+        </TabsContent>
+        <TabsContent value="planning">
+          <SprintPlanning
+            key={team.id}
+            workspaceId={workspaceId}
+            workspaceSlug={workspaceSlug}
+            teamKey={team.key}
+            teamId={team.id}
+          />
+        </TabsContent>
+      </Tabs>
     </main>
   )
 }
