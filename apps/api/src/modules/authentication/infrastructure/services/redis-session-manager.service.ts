@@ -1,3 +1,8 @@
+import {
+  APPLICATION_EVENT_PUBLISHER,
+  type ApplicationEventPublisher,
+} from '@/shared/application/events/application-event-publisher.port'
+import { publishAccessWithdrawal } from '@/shared/application/events/access-withdrawn'
 import { Inject, Injectable } from '@nestjs/common'
 import { type Cache } from 'cache-manager'
 import { CACHE_MANAGER } from '@nestjs/cache-manager'
@@ -21,7 +26,9 @@ export class RedisSessionManager implements ISessionManager {
     @Inject(CACHE_MANAGER)
     private readonly cache: Cache,
     @Inject(REDIS_CONFIG)
-    private readonly config: IRedisConfig
+    private readonly config: IRedisConfig,
+    @Inject(APPLICATION_EVENT_PUBLISHER)
+    private readonly events: ApplicationEventPublisher
   ) {}
 
   async createSession(data: CreateSessionPayload): Promise<string> {
@@ -64,6 +71,10 @@ export class RedisSessionManager implements ISessionManager {
       this.cache.del(this.sessionKey(sid)),
       this.removeUserSession(session.userId, sid),
     ])
+    await publishAccessWithdrawal(this.events, {
+      userId: session.userId,
+      sessionIds: [sid],
+    })
   }
 
   async revokeAllUserSessions(userId: string): Promise<void> {
@@ -77,6 +88,11 @@ export class RedisSessionManager implements ISessionManager {
       ...deletePromises,
       this.cache.del(this.userSessionsKey(userId)),
     ])
+    if (sessions.length)
+      await publishAccessWithdrawal(this.events, {
+        userId,
+        sessionIds: sessions,
+      })
   }
 
   async extendSession(sid: string, newExpiresAt: Date): Promise<void> {

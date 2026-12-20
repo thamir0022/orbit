@@ -46,6 +46,7 @@ import {
     WorkspaceModule,
   ],
   controllers: [DocumentController],
+  exports: [GET_DOCUMENT_USE_CASE],
   providers: [
     ...documentProviders,
     {

@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common'
+import { TEAM_MEMBER_REPOSITORY } from './application/ports/team-member-repository.port'
 import { SubscriptionCoreModule } from '../subscription/subscription-core.module'
 import { teamProviders } from './infrastructure/providers/team.providers'
 import { CREATE_TEAM } from './application/usecases/create-team.interface'
@@ -88,6 +89,6 @@ import { TeamAccessService } from './application/services/team-access.service'
     },
   ],
   controllers: [TeamController],
-  exports: [TEAM_REPOSITORY, TEAM_ACCESS_SERVICE],
+  exports: [TEAM_REPOSITORY, TEAM_MEMBER_REPOSITORY, TEAM_ACCESS_SERVICE],
 })
 export class TeamModule {}

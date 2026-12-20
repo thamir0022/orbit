@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common'
 
 import { UserId } from '@/modules/user/domain'
+import { SprintId } from '@/modules/sprint/domain'
 
 import { WorkItemType } from '../../../domain/enums/work-item-type.enum'
 import {
@@ -59,6 +60,7 @@ export class GetTeamStoriesUseCase implements IGetTeamStoriesUseCase {
       workspaceId,
       filters: {
         teamId: team.id,
+        sprintId: input.sprintId ? SprintId.create(input.sprintId) : undefined,
         type: WorkItemType.STORY,
         search: search?.trim() || undefined,
         statuses,

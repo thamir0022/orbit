@@ -81,11 +81,21 @@ export function RealtimeProvider({ children }: RealtimeProviderProps) {
     const handleConnect = (): void => {
       refreshAttempted = false
       invalidateNotifications()
+      invalidateMeetings()
+    }
+
+    /** Re-reads the current workspace's authorized meeting summaries after a room change. */
+    const invalidateMeetings = (): void => {
+      void queryClient.invalidateQueries({
+        queryKey: ['sprint-meetings', workspaceId],
+      })
+      void queryClient.invalidateQueries({ queryKey: ['meeting', workspaceId] })
     }
 
     socket.on('connect', handleConnect)
     socket.on('connect_error', handleConnectError)
     socket.on('notifications:changed', invalidateNotifications)
+    socket.on('meetings:changed', invalidateMeetings)
     socket.on('realtime:auth-expired', handleAuthExpired)
 
     socket.connect()
@@ -96,6 +106,7 @@ export function RealtimeProvider({ children }: RealtimeProviderProps) {
       socket.off('connect', handleConnect)
       socket.off('connect_error', handleConnectError)
       socket.off('notifications:changed', invalidateNotifications)
+      socket.off('meetings:changed', invalidateMeetings)
       socket.off('realtime:auth-expired', handleAuthExpired)
 
       socket.disconnect()

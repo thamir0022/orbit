@@ -18,6 +18,7 @@ import { ProjectModule } from './modules/project/project.module'
 import { createObserveModule } from '@nestjs/observe'
 import { TeamModule } from './modules/team/team.module'
 import { SprintModule } from './modules/sprint/sprint.module'
+import { MeetingModule } from './modules/meeting/meeting.module'
 import { WorkItemModule } from './modules/workitem/work-item.module'
 import { DocumentModule } from './modules/document/document.module'
 import { NotificationModule } from './modules/notification/notification.module'
@@ -53,6 +54,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule()
     ProjectModule,
     TeamModule,
     SprintModule,
+    MeetingModule,
     WorkItemModule,
     DocumentModule,
     NotificationModule,

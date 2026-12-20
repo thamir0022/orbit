@@ -1,4 +1,9 @@
 import {
+  APPLICATION_EVENT_PUBLISHER,
+  type ApplicationEventPublisher,
+} from '@/shared/application/events/application-event-publisher.port'
+import { publishAccessWithdrawal } from '@/shared/application/events/access-withdrawn'
+import {
   TEAM_ACCESS_SERVICE,
   ITeamAccessService,
 } from '../services/team-access.service.interface'
@@ -39,7 +44,9 @@ export class RemoveTeamMemberUseCase implements IRemoveTeamMemberUseCase {
     private readonly teamRepository: TeamRepository,
     @Inject(TEAM_MEMBER_REPOSITORY)
     private readonly teamMemberRepository: TeamMemberRepository,
-    @Inject(TEAM_ACCESS_SERVICE) private readonly access: ITeamAccessService
+    @Inject(TEAM_ACCESS_SERVICE) private readonly access: ITeamAccessService,
+    @Inject(APPLICATION_EVENT_PUBLISHER)
+    private readonly events: ApplicationEventPublisher
   ) {}
 
   async execute(input: RemoveTeamMemberInput): Promise<void> {
@@ -88,5 +95,10 @@ export class RemoveTeamMemberUseCase implements IRemoveTeamMemberUseCase {
     teamMember.remove(actorId)
 
     await this.teamMemberRepository.save(teamMember)
+    await publishAccessWithdrawal(this.events, {
+      workspaceId: workspaceId.value,
+      teamId: team.id.value,
+      userId: memberId.value,
+    })
   }
 }

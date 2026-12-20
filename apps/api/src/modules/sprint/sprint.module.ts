@@ -36,6 +36,7 @@ import { SprintAccessGuard } from './presentation/http/guards/sprint-access.guar
 import { TRANSITION_SPRINT_USE_CASE } from './application/usecases/transition-sprint/transition-sprint.interface'
 import { TransitionSprintUseCase } from './application/usecases/transition-sprint/transition-sprint.usecase'
 import { Module } from '@nestjs/common'
+import { SPRINT_REPOSITORY } from './application/ports/sprint-repository.port'
 import { sprintProviders } from './infrastructure/providers/sprint.provider'
 import { MongooseModule } from '@nestjs/mongoose'
 import {
@@ -79,6 +80,7 @@ import {
     WorkspaceModule,
   ],
   controllers: [SprintScopeController, SprintController],
+  exports: [SPRINT_REPOSITORY],
   providers: [
     ...sprintProviders,
     {

@@ -18,6 +18,7 @@ import {
 import { CreateSprintDialog } from './create-sprint-dialog'
 import { SprintProgress } from './sprint-progress'
 import { SprintScope } from './sprint-scope'
+import { SprintMeetingActions } from '@/features/sprint-meetings/ui/sprint-meeting-actions'
 
 interface SprintPlanningProps {
   workspaceId: string
@@ -91,6 +92,11 @@ export function SprintPlanning(props: SprintPlanningProps) {
                   </Button>
                 )}
               </div>
+              <SprintMeetingActions
+                key={sprint.id}
+                {...props}
+                sprintId={sprint.id}
+              />
               <SprintProgress
                 key={sprint.id}
                 workspaceId={workspaceId}

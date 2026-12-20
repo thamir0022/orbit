@@ -2,6 +2,7 @@ import { plainToInstance } from 'class-transformer'
 import { validateSync } from 'class-validator'
 import { EnvironmentVariables } from './env.validation'
 import { readRazorpaySandboxConfig } from './razorpay-sandbox.config'
+import { readMeetingMediaConfig } from './meeting-media.config'
 
 /**
  * Validate and transform a plain configuration object into an EnvironmentVariables instance.
@@ -12,6 +13,7 @@ import { readRazorpaySandboxConfig } from './razorpay-sandbox.config'
  */
 export function validate(config: Record<string, unknown>) {
   readRazorpaySandboxConfig(config)
+  readMeetingMediaConfig(config)
   // 1. Transform plain JSON (process.env) to Class Instance
   const validatedConfig = plainToInstance(EnvironmentVariables, config, {
     enableImplicitConversion: true,

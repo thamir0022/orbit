@@ -44,6 +44,12 @@ function transformCommaSeparatedValues({
 }
 
 export class GetTeamStoriesQuery extends PaginatedSearchRequest {
+  /** Limits a sprint review to stories currently assigned to that sprint. */
+  @ApiPropertyOptional({ description: 'Current sprint ID', format: 'uuid' })
+  @IsOptional()
+  @IsUUID('7')
+  readonly sprintId?: string
+
   @ApiPropertyOptional({
     description: 'Only unfinished stories without a current sprint.',
   })

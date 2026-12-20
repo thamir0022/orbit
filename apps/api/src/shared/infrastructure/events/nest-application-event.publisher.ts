@@ -16,6 +16,13 @@ export class NestApplicationEventPublisher implements ApplicationEventPublisher 
 
   constructor(private readonly eventEmitter: EventEmitter2) {}
 
+  async publishAndWait<T extends object>(
+    eventName: string,
+    payload: T
+  ): Promise<void> {
+    await this.eventEmitter.emitAsync(eventName, payload)
+  }
+
   /** Publishes an application event to registered subscribers. */
   publish<T extends object>(eventName: string, payload: T): void {
     try {

@@ -1,3 +1,8 @@
+import {
+  APPLICATION_EVENT_PUBLISHER,
+  type ApplicationEventPublisher,
+} from '@/shared/application/events/application-event-publisher.port'
+import { publishAccessWithdrawal } from '@/shared/application/events/access-withdrawn'
 import { Inject, Injectable, Logger } from '@nestjs/common'
 import { UpdateWorkspaceMemberInput } from '../dtos'
 import { UpdateWorkspaceMemberOutput } from '../dtos/outputs/update-workspace-member.output.dto'
@@ -32,7 +37,9 @@ export class UpdateWorkspaceMemberUsecase implements IUpdateWorkspaceMemberUseCa
     private readonly capacity: WorkspaceMemberCapacityService,
     @Inject(ROLE_REPOSITORY) private readonly roles: IRoleRepository,
     @Inject(TRANSACTION_MANAGER)
-    private readonly transactions: ITransactionManager
+    private readonly transactions: ITransactionManager,
+    @Inject(APPLICATION_EVENT_PUBLISHER)
+    private readonly events: ApplicationEventPublisher
   ) {}
 
   async execute(
@@ -42,7 +49,7 @@ export class UpdateWorkspaceMemberUsecase implements IUpdateWorkspaceMemberUseCa
 
     const memberId = UserId.fromString(input.memberId)
 
-    return this.transactions.executeTransaction(
+    const result = await this.transactions.executeTransaction(
       async (session) => {
         const options = { session }
         const [member] =
@@ -98,5 +105,12 @@ export class UpdateWorkspaceMemberUsecase implements IUpdateWorkspaceMemberUseCa
       },
       { retryTransient: true }
     )
+    if (input.status === WorkspaceMemberStatus.SUSPENDED) {
+      await publishAccessWithdrawal(this.events, {
+        workspaceId: workspaceId.value,
+        userId: memberId.value,
+      })
+    }
+    return result
   }
 }

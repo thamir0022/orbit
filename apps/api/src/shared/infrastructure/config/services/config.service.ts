@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common'
 import { readRazorpaySandboxConfig } from '../validation/razorpay-sandbox.config'
+import { readMeetingMediaConfig } from '../validation/meeting-media.config'
 import { ConfigService } from '@nestjs/config'
 import { Environment, EnvironmentVariables } from '../validation/env.validation'
 import { IMongoConfig, IAppConfig } from '@/shared/infrastructure'
@@ -40,6 +41,16 @@ export class AppConfigService
       RAZORPAY_TEST_WEBHOOK_SECRET: this.configService.get<string>(
         'RAZORPAY_TEST_WEBHOOK_SECRET'
       ),
+    })
+  }
+
+  /** Supplies the optional room service configuration to the server-side adapter. */
+  get meetingMedia() {
+    return readMeetingMediaConfig({
+      LIVEKIT_URL: this.configService.get('LIVEKIT_URL'),
+      MEETING_WORKSPACE_IDS: this.configService.get('MEETING_WORKSPACE_IDS'),
+      LIVEKIT_API_KEY: this.configService.get('LIVEKIT_API_KEY'),
+      LIVEKIT_API_SECRET: this.configService.get('LIVEKIT_API_SECRET'),
     })
   }
 
